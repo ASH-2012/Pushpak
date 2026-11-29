@@ -1,3 +1,4 @@
+# src/drone_description/launch/sitl_bringup.launch.py
 import os
 from launch.actions import TimerAction
 from ament_index_python.packages import get_package_share_directory
@@ -44,11 +45,14 @@ def generate_launch_description():
     )
 
     # 3. Boot Gazebo Harmonic
-    world_file = os.path.join(drone_desc_dir, 'worlds', 'swarm.sdf')
+    # The world is a launch argument (full path); the default is the original swarm.sdf.
+    # Any world used here must keep <world name="empty">: bridge.yaml listens on /world/empty/clock.
+    default_world = os.path.join(drone_desc_dir, 'worlds', 'swarm.sdf')
 
     gz_sim = IncludeLaunchDescription(
         PythonLaunchDescriptionSource([os.path.join(ros_gz_sim_dir, 'launch', 'gz_sim.launch.py')]),
-        launch_arguments={'gz_args': ['-s -r -v 4 --seed ', LaunchConfiguration('gz_seed'), ' ', world_file]}.items()
+        launch_arguments={'gz_args': ['-s -r -v 4 --seed ', LaunchConfiguration('gz_seed'), ' ',
+                                      LaunchConfiguration('world')]}.items()
     )
 
     # 4. Inject the Physical Drone Model via Harmonic's Spawner
@@ -141,6 +145,8 @@ def generate_launch_description():
         DeclareLaunchArgument('auto_takeoff', default_value='false',
                               description='true runs the arm/takeoff handshake'),
         DeclareLaunchArgument('gz_seed', default_value='1', description='Gazebo random seed'),
+        DeclareLaunchArgument('world', default_value=default_world,
+                              description='Full path of the world SDF; it must keep <world name="empty">'),
         DeclareLaunchArgument('radar_seed', default_value='1', description='Radar emulator noise seed'),
         DeclareLaunchArgument('radar_bias_x', default_value='0.0',
                               description='Radar constant bias on body x, m/s (always a decimal)'),
