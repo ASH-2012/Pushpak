@@ -63,7 +63,7 @@ These were promised in the submission and are designed, not built. Each has a de
 
 ## Measured results
 
-All in ArduPilot SITL Copter 4.4.4 + Gazebo Harmonic + ROS 2 Humble at real-time factor 1.00, 26–29 Sep 2026, except where marked. Full table, definitions and sources: [docs/EVIDENCE.md](docs/EVIDENCE.md).
+All in ArduPilot SITL Copter 4.4.4 + Gazebo Harmonic + ROS 2 Humble, 26–29 Sep and 28–29 Nov 2026, at real-time factor 1.00 except where marked (detection flight 1 ran at 0.74 and R1 flight 1 at 0.79). Full table, definitions and sources: [docs/EVIDENCE.md](docs/EVIDENCE.md).
 
 | Result | Value |
 |---|---|
@@ -73,7 +73,8 @@ All in ArduPilot SITL Copter 4.4.4 + Gazebo Harmonic + ROS 2 Humble at real-time
 | FS-4 watchdog (brain killed in flight) | LAND commanded in **1.05 s**; disarmed 5.1 s later |
 | FS-2 isolation (all peers gone) | hold about 2.0 s after the last peer is lost (moved 0.13 m in 6 s of hold); in the live three-peer run it held within 0.10 m for 6 s |
 | Two real laptops, laptop hotspot, no broker (26 Sep, hardware) | peer loss detected in **1.78 s** |
-| Survivor detection, two flights (29 Sep) | 3/3 each; first-fix error 0.14–0.44 m (flight 1); latest-fix error 0.37–1.61 m (run R1) |
+| Survivor detection, open ground (R1 flights 1 and 3, 29 Sep; HELIOS baseline, 28 Nov) | 3/3 in each; first-fix error 0.41–1.63 m, latest-fix 0.19–1.57 m; 0 false alarms in one bare-ground run. Detection flight 1 found 2 of 3: its path never reached victim_03 |
+| Earthquake world `collapse.sdf` (29 Nov) | 10/10 waypoints; **3/3, including a figure partly covered by debris**; 0 false alarms during the search; real-time factor 1.00. Afterwards, hovering on dead reckoning for 20 min, the scout drifted into the rubble, reported 7 false people at 40–54 % and crashed |
 | Offline rotation sweep (clean images, 3 decals × 96 body angles) | plain YOLOv8n 164/288 poses; **12 rotations (the flight setting) 288/288, lowest 0.69**; 24 rotations 288/288, lowest 0.82 |
 | Detection time, RTX 3050 laptop GPU | model call 35 ms at 12 rotations vs 71 ms at 24 (offline, same process); 77 ms per frame in flight at 12 rotations with the simulator running. The Orin Nano has not been timed |
 | Automated tests | 91 pass on `arch/v2` 3329075: pushpak_brain 32, perception 46, gateway 6, Rust 5 + 2 |
@@ -814,12 +815,15 @@ changing Q or the fusion matrix invalidates it.
 
 ## 19. Phase 5 Evidence (29 Sep)
 
-- **Detection flight 1** (bag `phase5_detect`, reindexed): 3/3 survivors found, first-fix error 0.14–0.44 m;
-  5 detections, 26 crops saved.
-- **Bare ground** (bag `phase5_bare`): 0 detections at `conf_threshold` 0.4.
-- **Run R1** (bag `phase5_R1_2026-09-29`, the demo video): 3/3 found, 84 detections; dashboard confidences
-  41 / 84 / 67 %; latest-fix error 0.37–1.61 m (victim_03 0.37, victim_02 0.84, victim_01 1.61). The dashboard
-  keeps only the latest fix, which is why victim_01 ends 1.6 m off.
+- **Detection flight 1** (bag `phase5_detect`, reindexed; real-time factor 0.74). *Corrected 29 Nov:* in the
+  recorded part, 2 of 3 found (first-fix error 1.12 m and 0.44 m); the path never came within 1.80 m of
+  victim_03. 5 detections; of 26 crops, 20 were saved during takeoff before the recording began.
+- **Bare ground** (bag `phase5_bare`): 0 detections at `conf_threshold` 0.4, flying over all three figure spots
+  with perception running, so the figures were absent in this run.
+- **Run R1** (bag `phase5_R1_2026-09-29`). *Corrected 29 Nov:* the bag holds three flights: 3/3 in flight 1
+  (real-time factor 0.79) and flight 3 (0.93); flight 2 stopped after 7.5 s. "84 detections" was 34 + 16 + 34.
+  The demo video's dashboard (41 / 84 / 67 %, latest-fix error 0.37–1.61 m) is from a later flight that was not
+  recorded. The dashboard keeps only the latest fix of each survivor.
 - **Telemetry live, three peers** (drone, gateway, Rust peer; 29 Sep 00:35): gateway killed → the drone kept
   searching (5.9 m in 8 s); last peer killed → FS-2 decided 0.05 s after the peer list emptied and held within
   0.10 m for 6 s; a fake survivor sent three times showed as one.
