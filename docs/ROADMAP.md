@@ -17,14 +17,14 @@ Better slides cannot raise PUSHPAK's technical credibility; only measurements ca
 |---|---|---|---|
 | 1 | 12-rotation offline sweep + controlled 12 vs 24 timing | **Done 2 Oct** | 288/288, lowest 0.69; model call 35 vs 71 ms |
 | 2 | Cause of the speed surging in GUIDED velocity mode (`ODOMETRY_ANALYSIS.md` §6) | Ashutosh | an unexplained 1.30 m/s against a 0.70 m/s command |
-| 3 | Tr(Σv) during the bias hovers, quoted from the logs | Ashutosh | "the covariance was the same at every bias", without the value |
+| 3 | Tr(Σv) during the bias hovers, quoted from the logs | **Done 29 Nov** | median 0.0203, max 0.0232 m²/s² at 0, 0.05 and 0.10 m/s bias: identical (E4) |
 | 4 | Hover endurance and temperatures on the 5-inch test quad | Kanishk | single-digit-minutes estimate |
 | 5 | Companion-computer power cut on the bench: what ArduPilot does and how fast | Kanishk / Ashutosh | "FC fail-safe: to measure" |
 | 6 | YOLOv8n TensorRT on the Orin Nano under sustained load, with temperatures and clocks | Raunak / Kanishk | 77 ms on a laptop GPU |
 | 7 | Jetson input power with all peripherals, to choose 12 V vs 19 V | Kanishk | the open power budget |
 | 8 | Real IWR6843 on the bench with a Doppler ego-velocity estimator; bias at rest and in motion | Ashutosh / Kanishk | the emulated radar (largest credibility gain) |
 | 9 | Detection on real or aerial search-and-rescue images, including partly covered people | Raunak | three rendered decals |
-| 10 | YOLOv8n INT8 profiled on a hosted Qualcomm QCS6490 device through Qualcomm AI Hub: time per frame and memory | Raunak | "no result on the sponsor's edge-AI hardware" (open risk 15) |
+| 10 | YOLOv8n INT8 profiled on a hosted Qualcomm Dragonwing RB3 Gen 2 (QCS6490) through Qualcomm AI Hub: time per frame and memory | Ashutosh | "no result on the sponsor's edge-AI hardware" (open risk 15) |
 
 ## Engineering backlog (simulation)
 
@@ -33,10 +33,12 @@ Better slides cannot raise PUSHPAK's technical credibility; only measurements ca
 | Single EKF3 estimator; retire `ekf_node` + `vio_bridge_node` | IMU is fused twice today |
 | Radar vs optical-flow consistency check; re-enable Pipeline A | Only way to see a velocity bias in flight |
 | FS-3 (velocity lost → optical flow, else hold or land) | Designed; deferred from the demo build |
-| FS-2 retrace to the last point with a link | Holding in place drifts |
+| FS-2 retrace to the last point with a link | Holding in place drifts: 0.85 × 0.66 m in 167 s (E23) |
+| Land or return when the search ends | Holding zero velocity after the search drifted into rubble and crashed after 19.6 min (E25) |
+| Fewer false people in rubble: a repeat-sighting rule before a survivor is created, or a higher threshold | 7 false detections at 40–54 % beside rubble, one false pin (E25) |
 | On-drone survivor log, sequence numbers, replay on reconnect, acks | Reports during an outage are lost |
 | Merge repeated fixes; error circle on the dashboard | A falsely precise pin (victim_01, 1.6 m) |
-| `collapse.sdf` rubble world; obstacle avoidance from OAK-D depth | Every flight so far is a 6 × 6 m box on clear ground |
+| Obstacle avoidance from OAK-D depth in the rubble world | `collapse.sdf` exists and is searched at real time (E24), but the scout cannot avoid anything: its flight square is kept below 0.30 m |
 | Drone A in simulation; a two-drone relay run | The two-tier claim is unproven; three live peers is the most tested |
 | UWB reset in simulation | Bounded drift needs absolute resets |
 | Commander view on the dashboard: rescue-order list with reasons, hazard zones, suggested route with confirm / change | Shown as a mock-up in the 5 Oct deck (`docs/MISSION_DESIGN.md` §7); the 3D map in it is a stretch goal |

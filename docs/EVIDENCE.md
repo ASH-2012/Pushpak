@@ -7,20 +7,22 @@ Every number PUSHPAK quotes, how it was measured, and where the data lives. If a
 ## Test setup
 
 - ArduPilot SITL Copter 4.4.4 (`865cffa5`), Gazebo Harmonic, ROS 2 Humble, MAVROS 2.14.0, robot_localization 15-state EKF, running in one Docker image (`Dockerfile`, pins in README §1).
-- Host: RTX 3050 laptop GPU (6 GB), real-time factor 1.00 unless stated.
+- Hosts: an RTX 3050 laptop GPU (6 GB) for the September runs (E1–E19); HELIOS, an RTX 4070 laptop GPU, for the November runs (E22–E25), with Gazebo's sensor rendering on that GPU.
+- Real-time factor is stated per run and measured from the bag with `tools/eval_bag_sessions.py`: simulated time over wall time, from `/clock` where it was recorded, otherwise from the odometry header stamps. "Median" means the median over 10-second windows; the start-up seconds are always slower.
 - The drone never sees simulator truth. Truth (`/sim/ground_truth/odom`) feeds only the radar emulator and offline scoring (invariant I-8).
 - The simulated radar is truth body velocity plus white noise (σ 0.15 m/s) and an optional injected bias. It is an emulator, not a radar model.
-- About a dozen named, logged runs between 26 and 29 Sep 2026. Bags, CSVs and recordings are kept on the team drive, not in git.
+- About a dozen named, logged runs between 26 and 29 Sep 2026, and three on 28–29 Nov 2026. Bags, CSVs and recordings are kept on the team drive and on HELIOS, not in git.
+- Detections are scored against the world file with `tools/eval_detections.py`: each detection is matched to the nearest true victim within 2 m; the drone's true track and the perception crops (matched by image stamp) show whether a victim was flown over, seen, and published.
 - Three results are not simulation and are marked so: E10 (two real laptops), E20 (an offline dataset test on an RTX 4070 laptop GPU) and E21 (a bench check with a real camera).
 
 ## Results
 
 | # | Date | Result | Value | Source |
 |---|---|---|---|---|
-| E1 | 28 Sep | Position error with no GPS, lawnmower search, radar bias 0 | **mean 0.58 m, max 0.80 m, final 0.76 m** (absolute error, 72 s window); 10/10 waypoints in 62.3 s (kinematic model 60.3 s) | bag `phase4_lawnmower_2026-09-28`, track CSV |
+| E1 | 28 Sep | Position error with no GPS, lawnmower search, radar bias 0 | **mean 0.58 m, max 0.80 m, final 0.76 m** (absolute error, 72 s window); 10/10 waypoints in 62.3 s (kinematic model 60.3 s) | bag `phase4_lawnmower_2026-09-28`, track CSV; real-time factor 1.00 in every 10-s window (checked 29 Nov) |
 | E2 | 28 Sep | Same run, drift within the window | mean 0.30 m, max 0.51 m, final 0.47 m | same CSV, column `d_m` |
 | E3 | 28 Sep | Same run, speed actually flown | commanded ≤ 0.70 m/s; 1-second speed up to 1.30 m/s, surging with a ≈ 4 s period | same CSV (truth) |
-| E4 | 27 Sep | Hover gate, 60 s, radar bias 0 / 0.05 / 0.10 m/s | drift 0.280 / 3.196 / 6.193 m vs predicted 0 / 3 / 6 m; slopes 0.31 / 3.33 / 6.33 m/min; yaw offset ≤ 0.02°; ToF height 1.41–1.69 m | `gate_b0xx_drift.csv`, `tools/eval_hover_gate.py`, README §17 |
+| E4 | 27 Sep | Hover gate, 60 s, radar bias 0 / 0.05 / 0.10 m/s | drift 0.280 / 3.196 / 6.193 m vs predicted 0 / 3 / 6 m; slopes 0.31 / 3.33 / 6.33 m/min; yaw offset ≤ 0.02°; ToF height 1.41–1.69 m. Velocity uncertainty Tr(Σv) median **0.0203**, max 0.0232 m²/s² in all three runs: identical with and without the bias, so the filter's covariance cannot see a constant bias | `gate_b0xx_drift.csv`, `gate_results.txt` (output of `tools/eval_hover_gate.py`), README §17 |
 | E5 | 27 Sep | Hover gate with the shared noise removed (each bias run minus the bias-0 run; same seed) | bias-driven movement 2.999 m and 6.054 m vs 3.000 and 6.000 m; fitted rates 0.0500 and 0.1001 m/s; the drone's own estimate differed between runs by only 0.009 m and 0.074 m | same CSVs, `docs/ODOMETRY_ANALYSIS.md` |
 | E6 | 27–28 Sep | Radar fault → velocity uncertainty Tr(Σv) | healthy median 0.020, max 0.023; 0.094 at 0.5 s, 0.185 at 1 s, 0.42 at 2 s, 2.2 at 5 s, 8.4 at 10 s; back to 0.023 within 2 s of the radar returning | radar-fault runs, README §17 |
 | E7 | 27 Sep | FS-4: brain process killed after a 53 s hover | LAND commanded **1.05 s** later; disarmed 5.1 s after that | bag `fs4_land_2_2026-09-27` |
@@ -28,9 +30,9 @@ Every number PUSHPAK quotes, how it was measured, and where the data lives. If a
 | E9 | 29 Sep | Telemetry live, three peers (drone, gateway, Rust peer) | gateway killed: the drone kept searching (5.9 m in 8 s); last peer killed: FS-2 decided 0.05 s after the peer list emptied and held within 0.10 m for 6 s; one survivor sent three times showed once | live run 29 Sep 00:35 |
 | E10 | 26 Sep | T-1: two real laptops (Ubuntu + Mac), laptop-hosted hotspot, no router or broker (**hardware**) | peer loss detected in **1.78 s**; phone hotspots and campus Wi-Fi block device-to-device traffic | `docs/ZENOH_TWO_LAPTOP_TEST.md` |
 | E11 | 28 Sep | Gateway + dashboard against the Rust peer | link ONLINE at 0.5 s; one oversize and one id-mismatch message rejected; 26 heartbeats from the Rust peer | README §18 |
-| E12 | 29 Sep | Detection flight 1 | **3/3** found; first-fix error 0.14–0.44 m; 5 detections, 26 crops | bag `phase5_detect` (reindexed) |
-| E13 | 29 Sep | Bare-ground run (false alarms) | **0** detections | bag `phase5_bare` |
-| E14 | 29 Sep | Run R1 (the demo video) | **3/3** found, 84 detections; dashboard confidence 41 / 84 / 67 %; latest-fix error 0.37–1.61 m | bag `phase5_R1_2026-09-29`, recording `pushpak_R1_2337.mp4` |
+| E12 | 29 Sep | Detection flight 1 (real-time factor **0.74**, median 0.74) | **Corrected 29 Nov.** In the recorded part of the flight, **2 of 3** found: victim_01 (first-fix error 1.12 m) and victim_02 (0.44 m). victim_03 was never in view: the recorded track came no closer than 1.80 m to it. 5 detections published. Of the 26 crops, 20 were saved during takeoff, before the recording started, and cannot be placed; of the other 6, 5 were published and 1 was dropped for stale odometry. The earlier "3/3, first-fix error 0.14–0.44 m" is not supported by the bag | bag `phase5_detect` (reindexed), crops folder, `tools/eval_detections.py --crops --track` |
+| E13 | 29 Sep | Bare-ground run (false alarms), real-time factor 0.95 (median 1.00) | **0** detections in 93 s. The drone flew over all three figure spots (closest 0.01–0.13 m) with perception running (YOLO loaded 7 s before the recording; 2,849 perception log lines during it), so the figures were absent from the scene in this run; how they were removed is not recorded | bag `phase5_bare` (`/detections/survivor` recorded, empty), launch log `phase5_bare_2026-09-29_sitl_run.log` |
+| E14 | 29 Sep | Run R1 | **Corrected 29 Nov.** The bag holds three flights (gaps of 609 s and 56 s). Flight 1: **3/3**, 34 detections, first-fix error 0.41–0.82 m, latest-fix 0.22–1.57 m, real-time factor 0.79 (median 0.71). Flight 2: guidance ran for 7.5 s, 1/3. Flight 3: **3/3**, 34 detections, first-fix 0.46–0.82 m, latest-fix 0.19–0.86 m, real-time factor 0.93 (median 1.00). "84 detections" was 34 + 16 + 34. The dashboard in the video (41 / 84 / 67 %, latest-fix 0.37–1.61 m) matches none of the three: the video comes from a later flight that was not recorded | bag `phase5_R1_2026-09-29`, `tools/eval_detections.py --track`; recording `pushpak_R1_2337.mp4` (dashboard values only) |
 | E15 | 29 Sep | Offline rotation sweep, 24 rotations (clean images, 3 decals × 96 body angles) | plain YOLOv8n **164/288** above 0.40; 24 rotations (15° steps) **288/288**, lowest 0.82 (victim_02 at 67.5°) | `tta_sweep.csv`, `tools/eval_tta_sweep.py` (Raunak) |
 | E16 | 29 Sep | Detection time, 12 rotations, RTX 3050 laptop GPU | **75–77 ms** per frame (Gazebo GUI and recording running) | perception_node log |
 | E17 | 2 Oct | Automated tests on `arch/v2` 3329075 | 91 pass: pushpak_brain 32, perception 46, gateway 6, Rust 5 + 2 | LOQ container run |
@@ -38,6 +40,10 @@ Every number PUSHPAK quotes, how it was measured, and where the data lives. If a
 | E19 | 2 Oct | Offline 12 vs 24 rotations, same images, one process, RTX 3050 laptop GPU | **12 rotations (flight setting): 288/288**, lowest 0.69 (victim_02 at 22.5°), 26 of 288 below 0.80; 24 rotations: 288/288, lowest 0.82, reproducing E15 within 0.001; model call median **35.2 ms vs 71.0 ms** | `tools/eval_tta_12v24.py`, `tta_sweep_12v24.csv` |
 | E20 | 4 Oct | Fire and smoke detector, D-Fire test split (**offline, not simulation**) | YOLOv8n from COCO weights, fine-tuned on the D-Fire training split. 4,302 test images, 5,186 boxes: **smoke mAP50 0.809** (P 0.784, R 0.762, mAP50-95 0.492; 2,311 boxes in 2,077 images), **fire mAP50 0.697** (P 0.691, R 0.633, mAP50-95 0.364; 2,875 boxes in 1,113 images); both classes mAP50 0.753, mAP50-95 0.428 | `tools/hazard_dfire.yaml`, run `runs/hazard/dfire_y8n` and `dfire_y8n_test` (weights and curves on the team drive) |
 | E21 | 4 Oct | Bench check: real camera, real person (**hardware**) | Laptop webcam, one person lying on the floor in dim light, YOLOv8n person class on a laptop, overlay rate 8–11 fps; the flight controller (HAKRC F405 V2, Betaflight 4.5.1) supplied roll, pitch and heading live over USB. A box was on screen in **about 55 %** of the 625 recorded frames (20.9 s); longest gap about 0.7 s; one person sometimes drew two boxes | screen recording on the team drive (Kanishk's bench script) |
+| E22 | 28 Nov | Baseline on HELIOS: one scout, `swarm.sdf`, headless (no Gazebo GUI), single launch | real-time factor **1.00** (median; 0.93 over the whole run including start-up); every node once, one `cmd_vel` publisher (I-3); **3/3** found, 3 survivor IDs, 34 detections, all 34 crops published (none dropped); first-fix error 0.45 / 1.63 / 0.83 m, latest-fix 1.00 / 0.56 / 0.19 m (victim_01 / 02 / 03); true track covered the box (52 m) | bag `p04_helios_baseline_2026-11-28`, crops, launch log; `tools/eval_bag_sessions.py`, `tools/eval_detections.py --crops --track` |
+| E23 | 28 Nov | FS-2 long hold, earthquake world (the gateway was not started: an operator error, kept as a measurement) | FS-2 isolated 0.06 s after takeoff and held zero velocity for the whole run; with no position fix the drone wandered within a **0.85 × 0.66 m** box over 167 s of simulated time (true track). Real-time factor 0.83 (median); the Gazebo GUI may have been open | bag `h1_collapse_flight1`, launch log |
+| E24 | 29 Nov | Earthquake world `collapse.sdf`: rubble, three figures (victim_02 partly covered by debris), fire, water and a downed wire; one scout, headless; the search only (92.5 s of simulated time) | real-time factor **1.00** (median over the whole recording); 10/10 waypoints; **3/3** found, **including the partly covered figure**; 24 detections, all published, **0 false**; first-fix error 0.78 / 0.84 / 0.94 m (victim_03 / 02 / 01), latest-fix 0.31–0.67 m; true track covered the box (49 m); no crash during the search | bag `h1_collapse_flight2` with `--window 1795895300 1795895396`, crops, launch log; world checked by `tools/check_world.py` |
+| E25 | 29 Nov | Same run, the 20 minutes after the search (the recording was left running) | After the last waypoint the scout held zero velocity on dead reckoning and drifted about 3.5 m into the rubble. While hovering beside it, the detector reported **7 false people** at 40–54 % confidence (one false survivor pin). **19.6 min** after the search it struck the rubble and ArduPilot disarmed it (`Crash: Disarming: AngErr=62>30`); FS-5 stopped the setpoints | same bag outside the window, launch log `h1_collapse_flight2_sitl_run.log` |
 
 ## Two error metrics, never mixed
 
@@ -50,9 +56,9 @@ Both are correct; they answer different questions. A figure that labels the seco
 
 ![Two metrics](figures/odom_02_lawnmower_error.png)
 
-## Survivor mapping, run R1
+## Survivor mapping, run R1 video
 
-World names are the truth; dashboard IDs follow detection order.
+World names are the truth; dashboard IDs follow detection order. These values come from the dashboard in the recording, from a flight that was not bagged (E14); the three bagged R1 flights are scored in E14.
 
 | World name | True position (m) | Dashboard ID | Reported (m) | Latest-fix error | Confidence |
 |---|---|---|---|---|---|
@@ -60,7 +66,7 @@ World names are the truth; dashboard IDs follow detection order.
 | victim_02 | (−1.50, 1.80) | v_003 | (−0.88, 1.24) | 0.84 m | 67 % |
 | victim_03 | (2.20, −1.60) | v_002 | (2.54, −1.74) | 0.37 m | 84 % |
 
-The dashboard keeps only the latest fix of each survivor, and the camera pose is taken at publish time; that is why victim_01 ends 1.6 m off while first fixes in detection flight 1 were 0.14–0.44 m. Merging repeated fixes with an error circle is planned (`docs/MISSION_DESIGN.md`).
+The dashboard keeps only the latest fix of each survivor, and the camera pose is taken at publish time; that is why victim_01 ends 1.6 m off while first fixes in the bagged R1 flights were 0.41–0.82 m. Merging repeated fixes with an error circle is planned (`docs/MISSION_DESIGN.md`).
 
 ![Survivor map](figures/data_01_search_map.png)
 
@@ -108,7 +114,9 @@ yolo detect val model=runs/hazard/dfire_y8n/weights/best.pt data=tools/hazard_df
 - **0.58 m is an emulator result.** The radar in simulation is truth plus white noise. A real radar adds bias, scale-factor and mounting errors; with a constant bias b the error grows as b × t (E4, E5). See `docs/GPS_INDEPENDENCE.md`.
 - **35, 71 and 77 ms are laptop-GPU numbers, not the drone computer.** The Orin Nano has not been timed. 35 vs 71 ms is the controlled comparison (model call only, offline); 77 ms is the full in-flight frame with the simulator running. An earlier 24-rotation reading (561 ms) came from a different session and is not comparable.
 - **288/288 comes from three clean rendered images**, at both 12 and 24 rotations. Three images are not a recall measurement; partly buried, dusty people are untested.
-- **3/3 is two flights over three rendered survivors on clear ground.** It shows the pipeline works end to end, not field recall.
+- **3/3 is four flights over three rendered survivors:** R1 flights 1 and 3 and the HELIOS baseline on clear ground (E14, E22), and one search in the rubble world where one figure was partly covered (E24). It shows the pipeline works end to end, not field recall. Detection flight 1 found 2 of 3 because its path missed victim_03 (E12).
+- **Below real time, detections are lost.** At a real-time factor of 0.74, one detection was dropped because odometry was stale (E12); at 1.00 none were (E22, E24).
+- **The rubble false alarms (E25) came from minutes of hovering beside rubble**, not from the search, which had none. They still show that the 0.40 threshold lets rubble through at 40–54 %, and that a scout which only holds zero velocity drifts into obstacles after its search.
 - **1.78 s is the only network result on real hardware** (two laptops). Everything else ran in simulation, except the offline dataset test (E20) and the bench check (E21).
 - **0.81 and 0.70 are dataset scores, not flight results.** D-Fire images are ground-level and surveillance views, not a drone looking down from 30–50 m. The model is not in `perception_node`, has not run in simulation and has not been timed on a drone computer. There are no water or damage classes.
 - **The bench check is one person, one room, 21 s.** It shows the detector working on a real camera with intermittent boxes; it is not a recall measurement. The clip does not record the rotation setting or the compute device, and nothing was flying.
@@ -133,4 +141,4 @@ PUSHPAK claims no time saving. "The first 72 hours" on that slide is an aim, not
 | Hover endurance of the 5-inch test quad, then Drone B | the single-digit-minutes estimate |
 | A real IWR6843 on the bench with a Doppler ego-velocity estimator | the emulated radar |
 | Detection on real or aerial search-and-rescue images | three rendered decals |
-| YOLOv8n INT8 profiled on a hosted Qualcomm QCS6490 device through Qualcomm AI Hub | no result on the sponsor's edge-AI hardware |
+| YOLOv8n INT8 profiled on a hosted Qualcomm Dragonwing RB3 Gen 2 (QCS6490) through Qualcomm AI Hub | no result on the sponsor's edge-AI hardware |

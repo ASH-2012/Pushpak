@@ -12,7 +12,7 @@ Today, an RGB camera with YOLOv8n. It has been tested on clear ground in simulat
 
 ### 2. Are 3 / 3 and 288 / 288 recall figures?
 
-No. 3 / 3 is three rendered figures on clear ground in two simulated flights (E12, E14). 288 / 288 is three clean rendered images at 96 body angles each (E15, E19). They show the pipeline works end to end. Partly buried or dusty people are untested.
+No. 3 / 3 is three rendered figures, found in each of three recorded flights on clear ground (E14, E22) and in one search of the rubble world, where one figure was partly covered by debris (E24). 288 / 288 is three clean rendered images at 96 body angles each (E15, E19). They show the pipeline works end to end. Buried or dusty people are untested, and in the rubble world the detector also reported false people at 40–54 % while hovering beside rubble (E25).
 
 ### 3. The only real-camera result is a box in 55 % of frames. Is that good enough?
 
