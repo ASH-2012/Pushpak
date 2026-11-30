@@ -4,7 +4,7 @@
   <name>pushpak_brain</name>
   <version>0.0.1</version>
   <description>PUSHPAK guidance: sole writer of velocity setpoints</description>
-  <maintainer email="manager@college.ac.in">Architect</maintainer>
+  <maintainer email="ashutoshpreetamash@gmail.com">Ashutosh Preetam</maintainer>
   <license>Apache-2.0</license>
 
   <depend>rclpy</depend>

@@ -4,7 +4,7 @@
   <name>navigation_brain</name>
   <version>0.0.1</version>
   <description>Autonomous vision-based navigation node for SIH drone pipeline</description>
-  <maintainer email="manager@college.ac.in">Architect</maintainer>
+  <maintainer email="ashutoshpreetamash@gmail.com">Ashutosh Preetam</maintainer>
   <license>Apache-2.0</license>
 
   <depend>rclpy</depend>
