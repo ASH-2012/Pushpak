@@ -45,7 +45,7 @@ Every number PUSHPAK quotes, how it was measured, and where the data lives. If a
 | E24 | 29 Nov | Earthquake world `collapse.sdf`: rubble, three figures (victim_02 partly covered by debris), fire, water and a downed wire; one scout, headless; the search only (92.5 s of simulated time) | real-time factor **1.00** (median over the whole recording); 10/10 waypoints; **3/3** found, **including the partly covered figure**; 24 detections, all published, **0 false**; first-fix error 0.78 / 0.84 / 0.94 m (victim_03 / 02 / 01), latest-fix 0.31–0.67 m; true track covered the box (49 m); no crash during the search | bag `h1_collapse_flight2` with `--window 1795895300 1795895396`, crops, launch log; world checked by `tools/check_world.py` |
 | E25 | 29 Nov | Same run, the 20 minutes after the search (the recording was left running) | After the last waypoint the scout held zero velocity on dead reckoning and drifted about 3.5 m into the rubble. While hovering beside it, the detector reported **7 false people** at 40–54 % confidence (one false survivor pin). **19.6 min** after the search it struck the rubble and ArduPilot disarmed it (`Crash: Disarming: AngErr=62>30`); FS-5 stopped the setpoints | same bag outside the window, launch log `h1_collapse_flight2_sitl_run.log` |
 | E26 | 30 Nov | The flight detector on the sponsor's chip: YOLOv8n, 416 × 416, on a hosted Qualcomm Dragonwing RB3 Gen 2 (QCS6490) through Qualcomm AI Hub (**hosted hardware, not simulation**) | INT8, every layer on the NPU: **5.5 ms** per image and **59.4 ms** for the 12-rotation flight batch (median of 100 runs). Float runs on the GPU: 54.9 ms and 191.0 ms. Model time only | `bags/aihub/` on HELIOS (profiles, run log, summary CSV); `tools/aihub_profile.py`, `tools/aihub_summary.py`; job IDs in the section below |
-| E27 | 30 Nov | Automated tests on `arch/v2` 3d6c97e, HELIOS container | **111 pass**: pushpak_brain 32, perception 46, tools 26 (gateway 6, world checker 10, bag tools 10), Rust 5 + 2. Run before and after the container repair noted under E26 | container runs, 30 Nov |
+| E27 | 30 Nov – 1 Dec | Automated tests, HELIOS container | **119 pass** on `arch/v2` 5319d69 (1 Dec): pushpak_brain 32, perception 46, tools 34 (gateway 6, world checker 10, bag tools 10, AI Hub tools 8), Rust 5 + 2. The 111 tests on 3d6c97e passed before and after the container repair noted under E26 (30 Nov) | container runs, 30 Nov and 1 Dec |
 
 ## Two error metrics, never mixed
 
@@ -57,6 +57,14 @@ The lawnmower track (E1, E2) can be scored two ways.
 Both are correct; they answer different questions. A figure that labels the second as "error" is wrong.
 
 ![Two metrics](figures/odom_02_lawnmower_error.png)
+
+## Fail-safes and link loss (E7–E10)
+
+Each bar is one logged event, in simulation except the two-laptop test (E10). The isolation test (E8) shows the drone searching while any peer is alive and holding when none is.
+
+![Reaction times](figures/data_05_reaction_times.png)
+
+![FS-2 isolation, phases A–E](figures/data_06_isolation.png)
 
 ## Survivor mapping, run R1 video
 
@@ -73,6 +81,10 @@ The dashboard keeps only the latest fix of each survivor, and the camera pose is
 ![Survivor map](figures/data_01_search_map.png)
 
 ## Rotation sweep: 12 vs 24 rotations
+
+Plain YOLOv8n finds a lying figure in 164 of the 288 poses; with the image rotated before detection, it finds all 288 (E15, 24 rotations).
+
+![Rotation sweep](figures/data_02_rotation_sweep.png)
 
 The flight setting (12 rotations, 30° apart) finds every test pose that 24 rotations find, with less margin (lowest 0.69 against 0.82), at half the model time.
 
@@ -105,10 +117,10 @@ The flight detector, unchanged: YOLOv8n with COCO weights (`yolov8n.pt`), 416 ×
 
 | Configuration | Median of 100 runs (min–max) | Per image | Ran on (layers) | AI Hub estimated peak memory | Jobs: quantize / compile / profile |
 |---|---|---|---|---|---|
-| float, batch 1 | 54.9 ms (45.4–60.0) | 54.9 ms | GPU 224, CPU 15, NPU 13 | 33 MB | – / `jp2qdwd4p` / `jgo7wrwx5` |
+| float, batch 1 | 54.9 ms (45.4–59.9) | 54.9 ms | GPU 224, CPU 15, NPU 13 | 33 MB | – / `jp2qdwd4p` / `jgo7wrwx5` |
 | float, batch 12 | 191.0 ms (189.1–214.2) | 15.9 ms | GPU 243, CPU 9 | 91 MB | – / `j569m7j65` / `jpyk2x0lg` |
 | **INT8, batch 1** | **5.5 ms** (3.9–6.6) | 5.5 ms | **NPU 279** | 15 MB | `jp2qdrm6p` / `j5m1k0wy5` / `jgj6yrk7p` |
-| **INT8, batch 12** | **59.4 ms** (48.4–62.0) | 4.9 ms | **NPU 279** | 40 MB | `j5w0zlj3p` / `jp2qdr8rp` / `jpyk2oe8g` |
+| **INT8, batch 12** | **59.4 ms** (48.4–62.0) | 4.95 ms | **NPU 279** | 40 MB | `j5w0zlj3p` / `jp2qdr8rp` / `jpyk2oe8g` |
 
 How it was run:
 

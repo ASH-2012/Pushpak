@@ -1,3 +1,4 @@
+# src/pushpak_brain/setup.py
 from setuptools import find_packages, setup
 
 package_name = 'pushpak_brain'
@@ -12,8 +13,8 @@ setup(
     ],
     install_requires=['setuptools'],
     zip_safe=True,
-    maintainer='Architect',
-    maintainer_email='manager@college.ac.in',
+    maintainer='Ashutosh Preetam',
+    maintainer_email='ashutoshpreetamash@gmail.com',
     description='PUSHPAK guidance: sole writer of velocity setpoints',
     license='Apache-2.0',
     entry_points={

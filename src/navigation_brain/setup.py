@@ -1,3 +1,4 @@
+# src/navigation_brain/setup.py
 import os
 from glob import glob
 from setuptools import find_packages, setup
@@ -16,8 +17,8 @@ setup(
     ],
     install_requires=['setuptools', 'message_filters'],
     zip_safe=True,
-    maintainer='Architect',
-    maintainer_email='manager@college.ac.in',
+    maintainer='Ashutosh Preetam',
+    maintainer_email='ashutoshpreetamash@gmail.com',
     description='Autonomous vision-based navigation node for SIH drone pipeline',
     license='Apache-2.0',
     tests_require=['pytest'],
