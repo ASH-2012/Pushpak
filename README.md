@@ -78,7 +78,7 @@ All in ArduPilot SITL Copter 4.4.4 + Gazebo Harmonic + ROS 2 Humble, 26–29 Sep
 | Offline rotation sweep (clean images, 3 decals × 96 body angles) | plain YOLOv8n 164/288 poses; **12 rotations (the flight setting) 288/288, lowest 0.69**; 24 rotations 288/288, lowest 0.82 |
 | Detection time, RTX 3050 laptop GPU | model call 35 ms at 12 rotations vs 71 ms at 24 (offline, same process); 77 ms per frame in flight at 12 rotations with the simulator running. The Orin Nano has not been timed |
 | Detector on the sponsor's chip (30 Nov; hosted Qualcomm RB3 Gen 2, QCS6490, through AI Hub; not simulation) | INT8, all on the NPU: **5.5 ms** per image, **59 ms** for the 12-rotation flight batch (median of 100 runs); float runs on the GPU at 55 / 191 ms. Model time only; INT8 accuracy not yet measured |
-| Automated tests | 111 pass on `arch/v2` 3d6c97e (30 Nov): pushpak_brain 32, perception 46, tools 26, Rust 5 + 2 |
+| Automated tests | 119 pass on `arch/v2` 5319d69 (1 Dec): pushpak_brain 32, perception 46, tools 34, Rust 5 + 2 |
 | Fire and smoke detector, D-Fire test split (4 Oct, offline, not simulation) | YOLOv8n fine-tuned on D-Fire; 4,302 test images: smoke mAP50 **0.81** (P 0.78, R 0.76), fire mAP50 **0.70** (P 0.69, R 0.63); both classes 0.75 |
 | Bench check, real camera and real person (4 Oct, hardware) | laptop webcam, a person lying on the floor in dim light, YOLOv8n at 8–11 fps on a laptop, flight-controller attitude read live: a box in about 55 % of a 21 s recording, longest gap under 1 s |
 
@@ -312,6 +312,8 @@ TELEMETRY (peer-to-peer, no router)
 
 ## 5. ROS 2 Topic Contract
 
+![ROS 2 data flow: every node and topic in the flight stack](docs/figures/arch_02_ros_dataflow.png)
+
 ### Sensor inputs (bridge)
 | Topic | Type | Rate |
 |---|---|---|
@@ -432,6 +434,8 @@ Peer mode, multicast scouting, optional explicit `tcp/<ip>:7447` endpoints for n
 that block multicast. **No `zenohd` process runs anywhere in this system.**
 Containers use `network_mode: host` — multicast discovery does not cross Docker bridges.
 
+![Zenoh peers, message keys and the worst-case 48-byte survivor report](docs/figures/arch_05_mesh_packet.png)
+
 | Key | Message | Rate |
 |---|---|---|
 | `pushpak/keyframe/{drone_id}` | `SubMapKeyframe` | 5 Hz |
@@ -541,6 +545,10 @@ the one submitted on 30 Sep (deck slide 4); rows marked *designed* are not in th
 | — | **BAT Battery low** | Pack below the return reserve | Return to the entrance; never land inside the void. | *Designed* |
 | — | **FS-4 Guidance liveness** | `arm_takeoff_handshake.py` sees no `cmd_vel` for > 1.0 s after airborne | Sidecar commands `SetMode LAND`. Lives outside `pushpak_brain` because it covers `pushpak_brain` dying. It shares the computer, kernel and power with the brain, so it is a separate process, not an independent system. | Built; LAND in 1.05 s |
 | — | **FC Companion power lost** | Jetson loses power mid-flight | ArduPilot's own `GUID_TIMEOUT` behaviour and battery fail-safe are the last independent layer. | *To measure* on the bench |
+
+![Fail-safes in priority order, built and designed](docs/figures/arch_04_failsafes.png)
+
+The figure is deck slide 4. It leaves out FS-1, which has no effect while Pipeline A is parked.
 
 `backtrack_cov_threshold` = 0.2, derived from hover-gate data (§17). Its parameters
 (`backtrack_cov_threshold`, `backtrack_speed_mps`, `backtrack_accept_radius_m`) are declared in
