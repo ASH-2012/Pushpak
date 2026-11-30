@@ -13,7 +13,7 @@ Every number PUSHPAK quotes, how it was measured, and where the data lives. If a
 - The simulated radar is truth body velocity plus white noise (σ 0.15 m/s) and an optional injected bias. It is an emulator, not a radar model.
 - About a dozen named, logged runs between 26 and 29 Sep 2026, and three on 28–29 Nov 2026. Bags, CSVs and recordings are kept on the team drive and on HELIOS, not in git.
 - Detections are scored against the world file with `tools/eval_detections.py`: each detection is matched to the nearest true victim within 2 m; the drone's true track and the perception crops (matched by image stamp) show whether a victim was flown over, seen, and published.
-- Three results are not simulation and are marked so: E10 (two real laptops), E20 (an offline dataset test on an RTX 4070 laptop GPU) and E21 (a bench check with a real camera).
+- Four results are not simulation and are marked so: E10 (two real laptops), E20 (an offline dataset test on an RTX 4070 laptop GPU), E21 (a bench check with a real camera) and E26 (the detector profiled on a hosted Qualcomm board).
 
 ## Results
 
@@ -44,6 +44,8 @@ Every number PUSHPAK quotes, how it was measured, and where the data lives. If a
 | E23 | 28 Nov | FS-2 long hold, earthquake world (the gateway was not started: an operator error, kept as a measurement) | FS-2 isolated 0.06 s after takeoff and held zero velocity for the whole run; with no position fix the drone wandered within a **0.85 × 0.66 m** box over 167 s of simulated time (true track). Real-time factor 0.83 (median); the Gazebo GUI may have been open | bag `h1_collapse_flight1`, launch log |
 | E24 | 29 Nov | Earthquake world `collapse.sdf`: rubble, three figures (victim_02 partly covered by debris), fire, water and a downed wire; one scout, headless; the search only (92.5 s of simulated time) | real-time factor **1.00** (median over the whole recording); 10/10 waypoints; **3/3** found, **including the partly covered figure**; 24 detections, all published, **0 false**; first-fix error 0.78 / 0.84 / 0.94 m (victim_03 / 02 / 01), latest-fix 0.31–0.67 m; true track covered the box (49 m); no crash during the search | bag `h1_collapse_flight2` with `--window 1795895300 1795895396`, crops, launch log; world checked by `tools/check_world.py` |
 | E25 | 29 Nov | Same run, the 20 minutes after the search (the recording was left running) | After the last waypoint the scout held zero velocity on dead reckoning and drifted about 3.5 m into the rubble. While hovering beside it, the detector reported **7 false people** at 40–54 % confidence (one false survivor pin). **19.6 min** after the search it struck the rubble and ArduPilot disarmed it (`Crash: Disarming: AngErr=62>30`); FS-5 stopped the setpoints | same bag outside the window, launch log `h1_collapse_flight2_sitl_run.log` |
+| E26 | 30 Nov | The flight detector on the sponsor's chip: YOLOv8n, 416 × 416, on a hosted Qualcomm Dragonwing RB3 Gen 2 (QCS6490) through Qualcomm AI Hub (**hosted hardware, not simulation**) | INT8, every layer on the NPU: **5.5 ms** per image and **59.4 ms** for the 12-rotation flight batch (median of 100 runs). Float runs on the GPU: 54.9 ms and 191.0 ms. Model time only | `bags/aihub/` on HELIOS (profiles, run log, summary CSV); `tools/aihub_profile.py`, `tools/aihub_summary.py`; job IDs in the section below |
+| E27 | 30 Nov | Automated tests on `arch/v2` 3d6c97e, HELIOS container | **111 pass**: pushpak_brain 32, perception 46, tools 26 (gateway 6, world checker 10, bag tools 10), Rust 5 + 2. Run before and after the container repair noted under E26 | container runs, 30 Nov |
 
 ## Two error metrics, never mixed
 
@@ -97,6 +99,40 @@ yolo detect val model=runs/hazard/dfire_y8n/weights/best.pt data=tools/hazard_df
 
 ![Sample predictions, D-Fire test split](figures/hazard_03_dfire_pred.jpg)
 
+## Detector on the sponsor's chip (E26)
+
+The flight detector, unchanged: YOLOv8n with COCO weights (`yolov8n.pt`), 416 × 416, exported to ONNX (opset 18) with Ultralytics 8.4.155, then quantized, compiled and profiled by Qualcomm AI Hub (client `qai-hub` 0.59.0) on a hosted **Dragonwing RB3 Gen 2 Vision Kit** (QCS6490, Qualcomm Linux 1.6), LiteRT runtime (`--target_runtime tflite`). Batch 12 is the flight setting: `perception_node` sends its 12 rotations in one call.
+
+| Configuration | Median of 100 runs (min–max) | Per image | Ran on (layers) | AI Hub estimated peak memory | Jobs: quantize / compile / profile |
+|---|---|---|---|---|---|
+| float, batch 1 | 54.9 ms (45.4–60.0) | 54.9 ms | GPU 224, CPU 15, NPU 13 | 33 MB | – / `jp2qdwd4p` / `jgo7wrwx5` |
+| float, batch 12 | 191.0 ms (189.1–214.2) | 15.9 ms | GPU 243, CPU 9 | 91 MB | – / `j569m7j65` / `jpyk2x0lg` |
+| **INT8, batch 1** | **5.5 ms** (3.9–6.6) | 5.5 ms | **NPU 279** | 15 MB | `jp2qdrm6p` / `j5m1k0wy5` / `jgj6yrk7p` |
+| **INT8, batch 12** | **59.4 ms** (48.4–62.0) | 4.9 ms | **NPU 279** | 40 MB | `j5w0zlj3p` / `jp2qdr8rp` / `jpyk2oe8g` |
+
+How it was run:
+
+```
+# 1. Export, in a throwaway container from the image. Ultralytics installs missing packages on its own;
+#    run inside the flight container on 30 Nov, that upgraded NumPy and broke cv_bridge until the
+#    container's packages were restored to match the image (E27 ran before and after).
+docker run --rm -v ~/sih_drone_root:/workspace --entrypoint bash sih_drone_root-swarm_brain:latest -c \
+  'cd /workspace && mkdir -p bags/aihub && for b in 1 12; do yolo export model=yolov8n.pt format=onnx imgsz=416 batch=$b && mv yolov8n.onnx bags/aihub/yolov8n_416_b$b.onnx; done'
+sudo chown -R $USER:$USER bags/aihub
+# 2. Calibration frames: 12 frames of our simulated camera, spread over a flight (flight container; reads the bag only)
+python3 tools/aihub_calib_frames.py bags/phase5_detect_2026-09-29 bags/aihub/calib_frames.npz --count 12
+# 3. Quantize, compile and profile (HELIOS host, a venv with qai-hub, numpy and onnx)
+~/.venvs/aihub/bin/python tools/aihub_profile.py --b1 bags/aihub/yolov8n_416_b1.onnx --b12 bags/aihub/yolov8n_416_b12.onnx --calib bags/aihub/calib_frames.npz --out bags/aihub
+# 4. The table above, from the saved profiles
+python3 tools/aihub_summary.py bags/aihub --jobs bags/aihub/e26_summary_2026-11-30_2336.csv
+```
+
+- Before upload, `aihub_profile.py` removes `output0` from the ONNX `value_info` list. The export lists it there as well as among the outputs, which the ONNX format forbids and AI Hub rejects. Nothing else in the model changes.
+- INT8 means weights and activations in INT8, calibrated on the 12 frames above. The calibration only sets the INT8 ranges; **INT8 accuracy has not been measured.**
+- AI Hub runs each profile 100 times on random input data. Its "estimated inference time" is the fastest run; we quote the median, which is up to 41 % higher.
+- The QCS6490's NPU runs only quantized models, so the float model ran on the GPU. INT8 is 10× faster than float for one image and 3× faster for the 12-image batch, because the GPU gains more from batching.
+- The job IDs open on AI Hub Workbench for the account that ran them. The saved profiles and the run log are in `bags/aihub/` on HELIOS.
+
 ## Design parameters (set, not measured)
 
 | Parameter | Value | Where |
@@ -112,7 +148,8 @@ yolo detect val model=runs/hazard/dfire_y8n/weights/best.pt data=tools/hazard_df
 
 - **62.3 s is a navigation flight, not a search time.** The 6 × 6 m pattern (36 m²) was flown in 62.3 s, about 35 m² a minute, at a commanded speed of 0.70 m/s or less with 1.5 m lanes (E1). Detection was not running in that flight; the detection flights are E12 and E14. No comparison with the time a rescue team takes has been made.
 - **0.58 m is an emulator result.** The radar in simulation is truth plus white noise. A real radar adds bias, scale-factor and mounting errors; with a constant bias b the error grows as b × t (E4, E5). See `docs/GPS_INDEPENDENCE.md`.
-- **35, 71 and 77 ms are laptop-GPU numbers, not the drone computer.** The Orin Nano has not been timed. 35 vs 71 ms is the controlled comparison (model call only, offline); 77 ms is the full in-flight frame with the simulator running. An earlier 24-rotation reading (561 ms) came from a different session and is not comparable.
+- **35, 71 and 77 ms are laptop-GPU numbers, not the drone computer.** The Orin Nano has not been timed; the sponsor's chip has been (E26). 35 vs 71 ms is the controlled comparison (model call only, offline); 77 ms is the full in-flight frame with the simulator running. An earlier 24-rotation reading (561 ms) came from a different session and is not comparable.
+- **5.5 and 59 ms are model times on a hosted Qualcomm board (E26), not a drone.** They leave out the rotation warps, box decoding, overlap merging and the camera; the board sat in Qualcomm's lab; the profiles ran on random input data; and INT8 accuracy has not been measured. They show the detector fits the sponsor's chip at the flight setting, with room to spare against the 2 Hz detection rate.
 - **288/288 comes from three clean rendered images**, at both 12 and 24 rotations. Three images are not a recall measurement; partly buried, dusty people are untested.
 - **3/3 is four flights over three rendered survivors:** R1 flights 1 and 3 and the HELIOS baseline on clear ground (E14, E22), and one search in the rubble world where one figure was partly covered (E24). It shows the pipeline works end to end, not field recall. Detection flight 1 found 2 of 3 because its path missed victim_03 (E12).
 - **Below real time, detections are lost.** At a real-time factor of 0.74, one detection was dropped because odometry was stale (E12); at 1.00 none were (E22, E24).
@@ -141,4 +178,4 @@ PUSHPAK claims no time saving. "The first 72 hours" on that slide is an aim, not
 | Hover endurance of the 5-inch test quad, then Drone B | the single-digit-minutes estimate |
 | A real IWR6843 on the bench with a Doppler ego-velocity estimator | the emulated radar |
 | Detection on real or aerial search-and-rescue images | three rendered decals |
-| YOLOv8n INT8 profiled on a hosted Qualcomm Dragonwing RB3 Gen 2 (QCS6490) through Qualcomm AI Hub | no result on the sponsor's edge-AI hardware |
+| INT8 accuracy of the quantized detector against the float model on the same frames, and the full perception step on the QCS6490 | "INT8 accuracy not measured; model time only" (E26) |

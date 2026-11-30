@@ -8,7 +8,7 @@ Better slides cannot raise PUSHPAK's technical credibility; only measurements ca
 |---|---|---|
 | **1 · Done in simulation** | GPS-denied flight on IMU + radar + ToF; search pattern, 10/10 waypoints; people detection at any angle; peer-to-peer link (also on two real laptops) + live dashboard; fail-safes FS-2, FS-4, FS-5; bench started with a flight controller and a laptop camera | Done (radar emulated) |
 | **2 · Next, in simulation** (Oct–Nov 2026) | One filter (radar + rangefinder into EKF3, optical-flow fallback); hazards: fire and smoke first, then water, damage and thermal hotspots; obstacle avoidance in a rubble world; reports stored and re-sent after link loss; repeated fixes merged into one pin with an error circle; rescue order + suggested route; Drone A in simulation; training on rotated images. Stretch goals: a 3D map (RTAB-Map) and a flood scenario | Started: fire and smoke detector scored offline (E20) |
-| **3 · Build hardware** (bench now; build once funded) | Full Drone B bench rig → hardware-in-the-loop; a real radar on the bench; one-pass INT8 detector on the drone's computer: Orin Nano TensorRT timing + heat pipes, and the same model profiled on a Qualcomm QCS6490; ducted frame + prop guards, OAK-D avoidance; measured endurance and ArduPilot fail-safes; Drone A with GNSS + thermal + NPU; power board rev B → PCB | Design rev A done (wiring, power-board concept); first bench check with a real camera (E21) |
+| **3 · Build hardware** (bench now; build once funded) | Full Drone B bench rig → hardware-in-the-loop; a real radar on the bench; one-pass INT8 detector on the drone's computer: Orin Nano TensorRT timing + heat pipes, and the same model profiled on a Qualcomm QCS6490; ducted frame + prop guards, OAK-D avoidance; measured endurance and ArduPilot fail-safes; Drone A with GNSS + thermal + NPU; power board rev B → PCB | Design rev A done (wiring, power-board concept); first bench check with a real camera (E21); detector profiled on a hosted Qualcomm QCS6490 (E26) |
 | **4 · Field and scale** (after the hardware flies) | Trials at NDRF / SDRF training sites; Drone Rules 2021 registration and certified pilot; lat/long pins + photo confirmation; relay nodes dropped at void entrances; extension to floods and landslides; research on radar-inertial odometry | Not started |
 
 ## Next measurements, in priority order
@@ -24,7 +24,8 @@ Better slides cannot raise PUSHPAK's technical credibility; only measurements ca
 | 7 | Jetson input power with all peripherals, to choose 12 V vs 19 V | Kanishk | the open power budget |
 | 8 | Real IWR6843 on the bench with a Doppler ego-velocity estimator; bias at rest and in motion | Ashutosh / Kanishk | the emulated radar (largest credibility gain) |
 | 9 | Detection on real or aerial search-and-rescue images, including partly covered people | Raunak | three rendered decals |
-| 10 | YOLOv8n INT8 profiled on a hosted Qualcomm Dragonwing RB3 Gen 2 (QCS6490) through Qualcomm AI Hub: time per frame and memory | Ashutosh | "no result on the sponsor's edge-AI hardware" (open risk 15) |
+| 10 | YOLOv8n INT8 profiled on a hosted Qualcomm Dragonwing RB3 Gen 2 (QCS6490) through Qualcomm AI Hub: time per frame and memory | **Done 30 Nov** | INT8 entirely on the NPU: 5.5 ms per image, 59 ms for the 12-rotation batch (median of 100 runs); float on the GPU 55 / 191 ms (E26) |
+| 11 | INT8 accuracy against the float model on the same frames, and the full perception step on the QCS6490 | Ashutosh | "model time only; INT8 accuracy not measured" (E26) |
 
 ## Engineering backlog (simulation)
 
@@ -62,7 +63,7 @@ Better slides cannot raise PUSHPAK's technical credibility; only measurements ca
 | 12 | Nothing fabricated in a hardware-category entry | A jury will ask to see it fly | Bench → HIL → first flight of the test quad |
 | 13 | Drone Rules 2021 permissions | Needed before any field trial | Register early |
 | 14 | Team split between cities | No joint live demo | Remote demos, shared rig schedule |
-| 15 | Compute platform lock-in | The PS sponsor may expect other edge-AI hardware | The stack is ROS 2 plus a standard exported model. Measurement 10 is the first step; a porting study to other edge-AI boards follows once availability in India is checked |
+| 15 | Compute platform lock-in | The PS sponsor may expect other edge-AI hardware | The stack is ROS 2 plus a standard exported model. Measurement 10 is done: in INT8 the detector runs entirely on the QCS6490's NPU, 59 ms for the 12-rotation batch (E26). A porting study to other edge-AI boards follows once availability in India is checked |
 
 ## Hardware sequence
 
