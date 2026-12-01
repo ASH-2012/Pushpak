@@ -24,8 +24,8 @@ Better slides cannot raise PUSHPAK's technical credibility; only measurements ca
 | 7 | Jetson input power with all peripherals, to choose 12 V vs 19 V | Kanishk | the open power budget |
 | 8 | Real IWR6843 on the bench with a Doppler ego-velocity estimator; bias at rest and in motion | Ashutosh / Kanishk | the emulated radar (largest credibility gain) |
 | 9 | Detection on real or aerial search-and-rescue images, including partly covered people | Raunak | three rendered decals |
-| 10 | YOLOv8n INT8 profiled on a hosted Qualcomm Dragonwing RB3 Gen 2 (QCS6490) through Qualcomm AI Hub: time per frame and memory | **Done 30 Nov** | INT8 entirely on the NPU: 5.5 ms per image, 59 ms for the 12-rotation batch (median of 100 runs); float on the GPU 55 / 191 ms (E26) |
-| 11 | INT8 accuracy against the float model on the same frames, and the full perception step on the QCS6490 | Ashutosh | "model time only; INT8 accuracy not measured" (E26) |
+| 10 | YOLOv8n INT8 profiled on a hosted Qualcomm Dragonwing RB3 Gen 2 (QCS6490) through Qualcomm AI Hub: time per frame and memory | **Done 30 Nov, redone 2 Dec** | INT8 entirely on the NPU (E26) |
+| 11 | INT8 accuracy against the float model on the same frames, and the full perception step on the QCS6490 | **Accuracy done 2 Dec**; perception step open | Same people found, INT8 scores capped at 0.50 (E30); next, 16-bit activations |
 
 ## Engineering backlog (simulation)
 
@@ -63,7 +63,7 @@ Better slides cannot raise PUSHPAK's technical credibility; only measurements ca
 | 12 | Nothing fabricated in a hardware-category entry | A jury will ask to see it fly | Bench → HIL → first flight of the test quad |
 | 13 | Drone Rules 2021 permissions | Needed before any field trial | Register early |
 | 14 | Team split between cities | No joint live demo | Remote demos, shared rig schedule |
-| 15 | Compute platform lock-in | The PS sponsor may expect other edge-AI hardware | The stack is ROS 2 plus a standard exported model. Measurement 10 is done: in INT8 the detector runs entirely on the QCS6490's NPU, 59 ms for the 12-rotation batch (E26). A porting study to other edge-AI boards follows once availability in India is checked |
+| 15 | Compute platform lock-in | The PS sponsor may expect other edge-AI hardware | The stack is ROS 2 plus a standard exported model. Measurements 10 and 11 are done: in INT8 the detector runs entirely on the QCS6490's NPU and finds the same people as float (E26, E30). A porting study to other edge-AI boards follows once availability in India is checked |
 
 ## Hardware sequence
 
