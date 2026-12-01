@@ -132,3 +132,9 @@ def test_choose_skips_calibration_frames_and_keeps_empty_frames_away_from_detect
 def test_spread_takes_evenly_spaced_items():
     assert frames.spread(list(range(10)), 3) == [0, 4, 9]
     assert frames.spread([1, 2], 5) == [1, 2]
+
+
+def test_frames_use_the_twelve_angles_the_flight_flies():
+    pytest.importorskip('yaml')
+    angles = frames.flight_angles()
+    assert angles == [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330]

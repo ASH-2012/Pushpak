@@ -210,7 +210,8 @@ def run_jobs(data, out_dir):
     cjobs = {tag: hub.get_job(cid) for tag, cid in (('float', FLOAT_COMPILE_JOB), ('int8', INT8_COMPILE_JOB))}
     shapes = {}
     for tag, cjob in cjobs.items():
-        shapes[tag] = input_shape(getattr(cjob, 'target_shapes', None), INPUT_NAME)
+        getter = getattr(cjob, 'get_target_shapes', None)
+        shapes[tag] = input_shape(getter() if callable(getter) else getattr(cjob, 'target_shapes', None), INPUT_NAME)
         print(f'{tag}: compile job {job_ref(cjob)}; input {INPUT_NAME} {shapes[tag]}')
     if shapes['float'] != shapes['int8']:
         raise SystemExit(f'the two models expect different inputs: {shapes}')

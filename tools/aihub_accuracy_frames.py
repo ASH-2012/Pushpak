@@ -6,19 +6,21 @@ at least 2 s away from any published detection ("empty" frames), skipping frames
 the INT8 calibration frames, so the model is not scored on the images that set its ranges.
 
 Each frame goes through exactly the flight preprocessing in perception_node: the BGR frame is
-padded to a square of side ceil(hypot(h, w)) and rotated to the 12 flight angles with
-navigation_brain.perception_core.TTARotation; each rotated square is resized to 416 x 416 (what
-Ultralytics' letterbox does to a square image) and turned to RGB. The result is one 12-image batch
-per frame, the input of the batch-12 models profiled in E26.
+padded to a square of side ceil(hypot(h, w)) and rotated to the flight angles with
+navigation_brain.perception_core.TTARotation. The angles come from perception_node's
+tta_angles_deg in pushpak_params.yaml (12 angles; perception_core's own default has 24). Each
+rotated square is resized to 416 x 416 (what Ultralytics' letterbox does to a square image) and
+turned to RGB. The result is one 12-image batch per frame, the input of the batch-12 models
+profiled in E26.
 
 Saved (npz): images uint8 (N, 12, 416, 416, 3) RGB; kind ('det' or 'empty'); header_stamp_ns;
 frame_hw; square side s and offsets; angles_deg; rot_mats (12, 2, 3) from TTARotation; the flight's
 own published detections on those frames (flight_frame, flight_xyxy, flight_conf) as a third
 reference.
 
-Runs inside the container (needs rosbag2_py, the message types, cv2 and navigation_brain):
-  python3 tools/aihub_accuracy_frames.py bags/phase5_detect_2026-09-29 bags/aihub/m11_frames.npz \\
-      --calib bags/aihub/calib_frames.npz
+Runs inside the container (needs rosbag2_py, the message types, cv2, PyYAML and navigation_brain):
+  python3 tools/aihub_accuracy_frames.py bags/site_flight1 bags/aihub/m11_frames.npz
+  (add --calib bags/aihub/calib_frames.npz when the bag is the one the INT8 model was calibrated on)
 """
 
 import argparse
@@ -30,10 +32,20 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from aihub_calib_frames import pick, to_rgb  # noqa: E402  (same folder: one image decoder)
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PARAMS = os.path.join(ROOT, 'src', 'drone_bringup', 'config', 'pushpak_params.yaml')
 IMAGE_TOPIC = '/camera/image_raw'
 DET_TOPIC = '/detections/survivor'
 NEAR_CALIB_S = 0.5
 EMPTY_GAP_S = 2.0
+
+
+def flight_angles(path=PARAMS):
+    """perception_node's tta_angles_deg from the params file: the rotations flown."""
+    import yaml
+    with open(path) as f:
+        angles = yaml.safe_load(f)['perception_node']['ros__parameters']['tta_angles_deg']
+    return [int(a) for a in angles]
 
 
 def stamp_ns(header):
@@ -92,13 +104,14 @@ def main():
     ap.add_argument('--det-frames', type=int, default=12)
     ap.add_argument('--empty-frames', type=int, default=4)
     ap.add_argument('--size', type=int, default=416)
+    ap.add_argument('--params', default=PARAMS, help='params file holding perception_node tta_angles_deg')
     args = ap.parse_args()
 
     import rosbag2_py
     from rclpy.serialization import deserialize_message
     from rosidl_runtime_py.utilities import get_message
     from sensor_msgs.msg import Image
-    from navigation_brain.perception_core import DEFAULT_TTA_ANGLES
+    angles = flight_angles(args.params)
 
     def reader(topics):
         r = rosbag2_py.SequentialReader()
@@ -145,7 +158,7 @@ def main():
             bgr = np.ascontiguousarray(to_rgb(msg)[:, :, ::-1])
             if hw is not None and bgr.shape[:2] != hw:
                 raise SystemExit(f'frame size changed in the bag: {hw} then {bgr.shape[:2]}')
-            imgs, mats, geo = flight_batch(bgr, DEFAULT_TTA_ANGLES, args.size)
+            imgs, mats, geo = flight_batch(bgr, angles, args.size)
             hw = bgr.shape[:2]
             batches.append(imgs)
             kinds.append(wanted[i])
@@ -157,12 +170,12 @@ def main():
     np.savez_compressed(
         args.out,
         images=np.stack(batches).astype(np.uint8), kind=np.array(kinds), header_stamp_ns=np.array(stamps, np.int64),
-        frame_hw=np.array(hw), square=np.array(geo), angles_deg=np.array(DEFAULT_TTA_ANGLES, np.float64),
+        frame_hw=np.array(hw), square=np.array(geo), angles_deg=np.array(angles, np.float64),
         rot_mats=mats,
         flight_frame=np.array([f[0] for f in flight], np.int64),
         flight_xyxy=np.array([f[1:5] for f in flight], np.float64).reshape(-1, 4),
         flight_conf=np.array([f[5] for f in flight], np.float64))
-    print(f'{args.out}: {len(batches)} frames x {len(DEFAULT_TTA_ANGLES)} rotations, frame {hw[1]}x{hw[0]}, '
+    print(f'{args.out}: {len(batches)} frames x {len(angles)} rotations, frame {hw[1]}x{hw[0]}, '
           f'square {geo[0]}, {len(flight)} flight detections on these frames')
 
 
