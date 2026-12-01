@@ -1,0 +1,764 @@
+{
+ "schema": "pushpak.site_snapshot.v1",
+ "note": "TEST FIXTURE derived offline from worlds/site_truth.json (perfect detections). The live snapshot is built from drone reports.",
+ "time_s": 900.0,
+ "frame": "command-post map frame: metres, x east, y north, command post at the origin",
+ "bounds": {
+  "x_min": -5.0,
+  "x_max": 23.0,
+  "y_min": -11.0,
+  "y_max": 11.0
+ },
+ "command_post": {
+  "x": 0.0,
+  "y": 0.0
+ },
+ "entrance": {
+  "x": 2.0,
+  "y": 0.0
+ },
+ "teams": [
+  {
+   "id": "team_1"
+  },
+  {
+   "id": "team_2"
+  }
+ ],
+ "survivors": [
+  {
+   "id": "s1",
+   "x": 5.5,
+   "y": 2.5,
+   "error_m": 0.6,
+   "confidence": 0.86,
+   "first_seen_s": 120.0,
+   "sightings": 8,
+   "partly_covered": false,
+   "body_heat": null,
+   "truth_name": "victim_01"
+  },
+  {
+   "id": "s2",
+   "x": 7.5,
+   "y": -2.6,
+   "error_m": 0.9,
+   "confidence": 0.62,
+   "first_seen_s": 200.0,
+   "sightings": 5,
+   "partly_covered": true,
+   "body_heat": null,
+   "truth_name": "victim_02"
+  },
+  {
+   "id": "s3",
+   "x": 9.6,
+   "y": 0.6,
+   "error_m": 0.7,
+   "confidence": 0.79,
+   "first_seen_s": 300.0,
+   "sightings": 6,
+   "partly_covered": false,
+   "body_heat": null,
+   "truth_name": "victim_03"
+  },
+  {
+   "id": "s4",
+   "x": 5.8,
+   "y": -0.6,
+   "error_m": 0.6,
+   "confidence": 0.81,
+   "first_seen_s": 150.0,
+   "sightings": 7,
+   "partly_covered": false,
+   "body_heat": null,
+   "truth_name": "victim_04"
+  },
+  {
+   "id": "s5",
+   "x": 7.0,
+   "y": 8.2,
+   "error_m": 1.2,
+   "confidence": 0.55,
+   "first_seen_s": 600.0,
+   "sightings": 2,
+   "partly_covered": false,
+   "body_heat": null,
+   "truth_name": "victim_05"
+  },
+  {
+   "id": "s6",
+   "x": 7.0,
+   "y": -6.6,
+   "error_m": 1.0,
+   "confidence": 0.58,
+   "first_seen_s": 450.0,
+   "sightings": 3,
+   "partly_covered": true,
+   "body_heat": null,
+   "truth_name": "victim_06"
+  },
+  {
+   "id": "s7",
+   "x": 12.8,
+   "y": -0.8,
+   "error_m": 0.8,
+   "confidence": 0.74,
+   "first_seen_s": 700.0,
+   "sightings": 4,
+   "partly_covered": false,
+   "body_heat": null,
+   "truth_name": "victim_07"
+  },
+  {
+   "id": "s8",
+   "x": 12.6,
+   "y": 7.0,
+   "error_m": 0.9,
+   "confidence": 0.69,
+   "first_seen_s": 800.0,
+   "sightings": 3,
+   "partly_covered": false,
+   "body_heat": null,
+   "truth_name": "victim_08"
+  }
+ ],
+ "hazards": [
+  {
+   "id": "fire_01",
+   "type": "fire",
+   "polygon": [
+    [
+     13.75,
+     5.75
+    ],
+    [
+     17.25,
+     5.75
+    ],
+    [
+     17.25,
+     9.25
+    ],
+    [
+     13.75,
+     9.25
+    ]
+   ]
+  },
+  {
+   "id": "smoke_01",
+   "type": "smoke",
+   "polygon": [
+    [
+     15.5,
+     6.0
+    ],
+    [
+     21.0,
+     6.0
+    ],
+    [
+     21.0,
+     10.0
+    ],
+    [
+     15.5,
+     10.0
+    ]
+   ]
+  },
+  {
+   "id": "water_01",
+   "type": "water",
+   "polygon": [
+    [
+     7.7,
+     2.3
+    ],
+    [
+     10.3,
+     2.3
+    ],
+    [
+     10.3,
+     4.3
+    ],
+    [
+     7.7,
+     4.3
+    ]
+   ]
+  },
+  {
+   "id": "wire_01",
+   "type": "downed_wire",
+   "polygon": [
+    [
+     13.061,
+     -7.517
+    ],
+    [
+     9.017,
+     -3.339
+    ],
+    [
+     7.939,
+     -4.383
+    ],
+    [
+     11.983,
+     -8.561
+    ]
+   ]
+  },
+  {
+   "id": "gas_01",
+   "type": "gas_leak",
+   "polygon": [
+    [
+     15.51,
+     4.957
+    ],
+    [
+     14.157,
+     6.31
+    ],
+    [
+     12.243,
+     6.31
+    ],
+    [
+     10.89,
+     4.957
+    ],
+    [
+     10.89,
+     3.043
+    ],
+    [
+     12.243,
+     1.69
+    ],
+    [
+     14.157,
+     1.69
+    ],
+    [
+     15.51,
+     3.043
+    ]
+   ]
+  }
+ ],
+ "structures": [
+  {
+   "id": "n1_wall_north",
+   "building": "N1",
+   "x": 7.0,
+   "y": 9.875,
+   "yaw": 0.0,
+   "length": 6.0,
+   "width": 0.25,
+   "height": 3.0,
+   "base_z": 0.0,
+   "damaged": true
+  },
+  {
+   "id": "n1_wall_west",
+   "building": "N1",
+   "x": 4.125,
+   "y": 8.0,
+   "yaw": 0.0,
+   "length": 0.25,
+   "width": 3.5,
+   "height": 3.0,
+   "base_z": 0.0,
+   "damaged": true
+  },
+  {
+   "id": "n1_wall_east",
+   "building": "N1",
+   "x": 9.875,
+   "y": 8.0,
+   "yaw": 0.0,
+   "length": 0.25,
+   "width": 3.5,
+   "height": 1.2,
+   "base_z": 0.0,
+   "damaged": true
+  },
+  {
+   "id": "n1_wall_south_a",
+   "building": "N1",
+   "x": 5.125,
+   "y": 6.125,
+   "yaw": 0.0,
+   "length": 2.25,
+   "width": 0.25,
+   "height": 1.5,
+   "base_z": 0.0,
+   "damaged": true
+  },
+  {
+   "id": "n1_wall_south_b",
+   "building": "N1",
+   "x": 8.875,
+   "y": 6.125,
+   "yaw": 0.0,
+   "length": 2.25,
+   "width": 0.25,
+   "height": 1.5,
+   "base_z": 0.0,
+   "damaged": true
+  },
+  {
+   "id": "s1_wall_fragment",
+   "building": "S1",
+   "x": 6.0,
+   "y": -9.875,
+   "yaw": 0.0,
+   "length": 4.0,
+   "width": 0.25,
+   "height": 2.5,
+   "base_z": 0.0,
+   "damaged": true
+  },
+  {
+   "id": "s1_wall_west_stub",
+   "building": "S1",
+   "x": 4.125,
+   "y": -8.5,
+   "yaw": 0.0,
+   "length": 0.25,
+   "width": 2.5,
+   "height": 1.0,
+   "base_z": 0.0,
+   "damaged": true
+  },
+  {
+   "id": "e1_wall_west",
+   "building": "E1",
+   "x": 14.125,
+   "y": 0.0,
+   "yaw": 0.0,
+   "length": 0.25,
+   "width": 6.0,
+   "height": 2.6,
+   "base_z": 0.0,
+   "damaged": true
+  },
+  {
+   "id": "e1_wall_north",
+   "building": "E1",
+   "x": 17.0,
+   "y": 2.875,
+   "yaw": 0.0,
+   "length": 6.0,
+   "width": 0.25,
+   "height": 2.6,
+   "base_z": 0.0,
+   "damaged": false
+  },
+  {
+   "id": "e1_wall_south",
+   "building": "E1",
+   "x": 17.0,
+   "y": -2.875,
+   "yaw": 0.0,
+   "length": 6.0,
+   "width": 0.25,
+   "height": 2.6,
+   "base_z": 0.0,
+   "damaged": false
+  },
+  {
+   "id": "e1_wall_east",
+   "building": "E1",
+   "x": 19.875,
+   "y": 0.0,
+   "yaw": 0.0,
+   "length": 0.25,
+   "width": 6.0,
+   "height": 2.6,
+   "base_z": 0.0,
+   "damaged": false
+  },
+  {
+   "id": "e1_roof",
+   "building": "E1",
+   "x": 17.0,
+   "y": 0.0,
+   "yaw": 0.0,
+   "length": 6.0,
+   "width": 6.0,
+   "height": 0.2,
+   "base_z": 2.6,
+   "damaged": false
+  }
+ ],
+ "obstacles": [
+  {
+   "id": "decoy_warm_01",
+   "polygon": [
+    [
+     12.8,
+     -3.9
+    ],
+    [
+     13.8,
+     -3.9
+    ],
+    [
+     13.8,
+     -3.3
+    ],
+    [
+     12.8,
+     -3.3
+    ]
+   ],
+   "height": 0.8
+  },
+  {
+   "id": "fire_01",
+   "polygon": [
+    [
+     14.75,
+     6.75
+    ],
+    [
+     16.25,
+     6.75
+    ],
+    [
+     16.25,
+     8.25
+    ],
+    [
+     14.75,
+     8.25
+    ]
+   ],
+   "height": 0.6
+  },
+  {
+   "id": "gas_01",
+   "polygon": [
+    [
+     13.35,
+     4.0
+    ],
+    [
+     13.306,
+     4.106
+    ],
+    [
+     13.2,
+     4.15
+    ],
+    [
+     13.094,
+     4.106
+    ],
+    [
+     13.05,
+     4.0
+    ],
+    [
+     13.094,
+     3.894
+    ],
+    [
+     13.2,
+     3.85
+    ],
+    [
+     13.306,
+     3.894
+    ]
+   ],
+   "height": 1.2
+  },
+  {
+   "id": "wire_pole_01",
+   "polygon": [
+    [
+     12.08,
+     -7.5
+    ],
+    [
+     12.057,
+     -7.443
+    ],
+    [
+     12.0,
+     -7.42
+    ],
+    [
+     11.943,
+     -7.443
+    ],
+    [
+     11.92,
+     -7.5
+    ],
+    [
+     11.943,
+     -7.557
+    ],
+    [
+     12.0,
+     -7.58
+    ],
+    [
+     12.057,
+     -7.557
+    ]
+   ],
+   "height": 4.0
+  },
+  {
+   "id": "n1_rubble_01",
+   "polygon": [
+    [
+     4.841,
+     6.67
+    ],
+    [
+     5.796,
+     6.966
+    ],
+    [
+     5.559,
+     7.73
+    ],
+    [
+     4.604,
+     7.434
+    ]
+   ],
+   "height": 0.6
+  },
+  {
+   "id": "n1_rubble_02",
+   "polygon": [
+    [
+     8.111,
+     8.811
+    ],
+    [
+     9.216,
+     8.344
+    ],
+    [
+     9.489,
+     8.989
+    ],
+    [
+     8.384,
+     9.456
+    ]
+   ],
+   "height": 0.8
+  },
+  {
+   "id": "s1_rubble_01",
+   "polygon": [
+    [
+     4.535,
+     -8.747
+    ],
+    [
+     6.103,
+     -8.429
+    ],
+    [
+     5.865,
+     -7.253
+    ],
+    [
+     4.297,
+     -7.571
+    ]
+   ],
+   "height": 1.4
+  },
+  {
+   "id": "s1_rubble_02",
+   "polygon": [
+    [
+     6.633,
+     -9.103
+    ],
+    [
+     8.353,
+     -9.635
+    ],
+    [
+     8.767,
+     -8.297
+    ],
+    [
+     7.047,
+     -7.765
+    ]
+   ],
+   "height": 1.8
+  },
+  {
+   "id": "s1_rubble_03",
+   "polygon": [
+    [
+     8.841,
+     -7.854
+    ],
+    [
+     9.667,
+     -7.289
+    ],
+    [
+     9.159,
+     -6.546
+    ],
+    [
+     8.333,
+     -7.111
+    ]
+   ],
+   "height": 0.9
+  },
+  {
+   "id": "s1_rubble_04",
+   "polygon": [
+    [
+     5.742,
+     -9.448
+    ],
+    [
+     6.737,
+     -9.348
+    ],
+    [
+     6.658,
+     -8.552
+    ],
+    [
+     5.663,
+     -8.652
+    ]
+   ],
+   "height": 0.7
+  },
+  {
+   "id": "e1_rubble_01",
+   "polygon": [
+    [
+     13.187,
+     1.676
+    ],
+    [
+     13.924,
+     1.987
+    ],
+    [
+     13.613,
+     2.724
+    ],
+    [
+     12.876,
+     2.413
+    ]
+   ],
+   "height": 1.0
+  },
+  {
+   "id": "rubble_01",
+   "polygon": [
+    [
+     14.213,
+     -7.226
+    ],
+    [
+     15.266,
+     -6.651
+    ],
+    [
+     14.787,
+     -5.774
+    ],
+    [
+     13.734,
+     -6.349
+    ]
+   ],
+   "height": 1.1
+  },
+  {
+   "id": "rubble_02",
+   "polygon": [
+    [
+     16.646,
+     -7.439
+    ],
+    [
+     18.116,
+     -7.737
+    ],
+    [
+     18.354,
+     -6.561
+    ],
+    [
+     16.884,
+     -6.263
+    ]
+   ],
+   "height": 0.8
+  },
+  {
+   "id": "rubble_03",
+   "polygon": [
+    [
+     19.081,
+     4.798
+    ],
+    [
+     19.702,
+     5.581
+    ],
+    [
+     18.919,
+     6.202
+    ],
+    [
+     18.298,
+     5.419
+    ]
+   ],
+   "height": 1.2
+  },
+  {
+   "id": "rubble_04",
+   "polygon": [
+    [
+     2.17,
+     -8.125
+    ],
+    [
+     3.125,
+     -7.83
+    ],
+    [
+     2.83,
+     -6.875
+    ],
+    [
+     1.875,
+     -7.17
+    ]
+   ],
+   "height": 0.9
+  }
+ ]
+}
