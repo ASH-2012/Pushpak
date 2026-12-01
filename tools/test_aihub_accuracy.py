@@ -138,3 +138,16 @@ def test_frames_use_the_twelve_angles_the_flight_flies():
     pytest.importorskip('yaml')
     angles = frames.flight_angles()
     assert angles == [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330]
+
+
+def test_join_outputs_puts_the_boxes_first_whatever_the_order():
+    boxes = [np.full((12, 4, A), 1.0), np.full((12, 4, A), 2.0)]
+    scores = [np.full((12, 80, A), 0.5), np.full((12, 80, A), 0.25)]
+    for outs in ({'scores': scores, 'boxes': boxes}, {'boxes': boxes, 'scores': scores}):
+        joined = acc.join_outputs(outs)
+        assert len(joined) == 2 and joined[0].shape == (12, 84, A)
+        assert joined[1][0, 0, 0] == 2.0 and joined[1][0, 4, 0] == 0.25
+    single = acc.join_outputs({'output_0': [np.zeros((12, 84, A))]})
+    assert single[0].shape == (12, 84, A)
+    with pytest.raises(SystemExit):
+        acc.join_outputs({'a': scores, 'b': scores})

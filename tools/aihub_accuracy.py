@@ -17,8 +17,13 @@ Reported, for float and INT8: detections, frames with at least one person, match
 extra against float, median confidence change and centre shift; and both against the flight's own
 published detections (PyTorch on the laptop GPU) on the same frames.
 
+A model compiled with split outputs (tools/aihub_profile.py --split-outputs) returns boxes and
+scores separately; they are joined back into the (12, 84, A) layout before decoding.
+
 Runs on the HELIOS host in the AI Hub venv; the outputs are saved, so --reuse re-scores without new jobs:
   ~/.venvs/aihub/bin/python tools/aihub_accuracy.py --frames bags/aihub/m11_frames.npz --out bags/aihub/m11
+  ~/.venvs/aihub/bin/python tools/aihub_accuracy.py --frames bags/aihub/m11_frames.npz --out bags/aihub/m11b \\
+      --int8-compile <compile job of the split INT8 model> --float-outputs bags/aihub/m11/m11_outputs_float.npy
 """
 
 import argparse
@@ -181,6 +186,23 @@ def flight_frames(data, n):
 
 # ---------------------------------------------------------------- AI Hub
 
+def join_outputs(outs):
+    """AI Hub output dict -> list of (12, C, A) arrays: the single output, or boxes and scores joined
+    (the 4-channel output first, as in the exported model)."""
+    names = list(outs)
+    if len(names) == 1:
+        return [np.asarray(o, np.float32) for o in outs[names[0]]]
+    if len(names) != 2:
+        raise SystemExit(f'expected one or two outputs, got {names}')
+    first = [np.asarray(o, np.float32) for o in outs[names[0]]]
+    second = [np.asarray(o, np.float32) for o in outs[names[1]]]
+    if first[0].shape[1] != 4:
+        first, second = second, first
+    if first[0].shape[1] != 4:
+        raise SystemExit(f'neither output has 4 box channels: {names}')
+    return [np.concatenate([a, b], axis=1) for a, b in zip(first, second)]
+
+
 def input_shape(target_shapes, name):
     """The input shape a compiled model expects, from a compile job's target_shapes, or None."""
     entry = (target_shapes or {}).get(name)
@@ -202,20 +224,20 @@ def model_inputs(images, shape):
     return out
 
 
-def run_jobs(data, out_dir):
+def run_jobs(data, out_dir, compile_jobs):
     import qai_hub as hub
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from aihub_profile import DEVICE, INPUT_NAME, job_ref, wait_ok
 
-    cjobs = {tag: hub.get_job(cid) for tag, cid in (('float', FLOAT_COMPILE_JOB), ('int8', INT8_COMPILE_JOB))}
+    cjobs = {tag: hub.get_job(cid) for tag, cid in compile_jobs.items()}
     shapes = {}
     for tag, cjob in cjobs.items():
         getter = getattr(cjob, 'get_target_shapes', None)
         shapes[tag] = input_shape(getter() if callable(getter) else getattr(cjob, 'target_shapes', None), INPUT_NAME)
         print(f'{tag}: compile job {job_ref(cjob)}; input {INPUT_NAME} {shapes[tag]}')
-    if shapes['float'] != shapes['int8']:
-        raise SystemExit(f'the two models expect different inputs: {shapes}')
-    inputs = model_inputs(data['images'], shapes['float'])
+    if len(set(shapes.values())) != 1:
+        raise SystemExit(f'the models expect different inputs: {shapes}')
+    inputs = model_inputs(data['images'], next(iter(shapes.values())))
     print(f'{len(inputs)} inputs of shape {inputs[0].shape}; uploading once for both jobs')
     dataset = hub.upload_dataset({INPUT_NAME: inputs}, name='pushpak-m11-frames')
     device = hub.Device(DEVICE)
@@ -228,12 +250,11 @@ def run_jobs(data, out_dir):
     for tag, job in jobs.items():
         wait_ok(job, f'{tag} inference')
         outs = job.download_output_data()
-        name = next(iter(outs))
-        arr = np.stack([np.asarray(o, np.float32) for o in outs[name]])
+        arr = np.stack(join_outputs(outs))
         np.save(os.path.join(out_dir, f'm11_outputs_{tag}.npy'), arr)
-        print(f'{tag}: output "{name}" {arr.shape} saved')
+        print(f'{tag}: outputs {list(outs)} -> {arr.shape} saved')
     with open(os.path.join(out_dir, 'm11_jobs.json'), 'w') as f:
-        json.dump({tag: job.job_id for tag, job in jobs.items()}, f, indent=1)
+        json.dump({'compile': compile_jobs, 'inference': {tag: job.job_id for tag, job in jobs.items()}}, f, indent=1)
 
 
 def main():
@@ -241,12 +262,20 @@ def main():
     ap.add_argument('--frames', required=True, help='npz from tools/aihub_accuracy_frames.py')
     ap.add_argument('--out', required=True, help='folder for the raw outputs and the summary')
     ap.add_argument('--reuse', action='store_true', help='score the saved outputs; submit no jobs')
+    ap.add_argument('--float-compile', default=FLOAT_COMPILE_JOB)
+    ap.add_argument('--int8-compile', default=INT8_COMPILE_JOB)
+    ap.add_argument('--float-outputs', help='saved float outputs (.npy) of the same frames: no float job')
     args = ap.parse_args()
 
     data = np.load(args.frames)
     os.makedirs(args.out, exist_ok=True)
+    if args.float_outputs:
+        import shutil
+        shutil.copyfile(args.float_outputs, os.path.join(args.out, 'm11_outputs_float.npy'))
     if not args.reuse:
-        run_jobs(data, args.out)
+        jobs = {'int8': args.int8_compile} if args.float_outputs else {
+            'float': args.float_compile, 'int8': args.int8_compile}
+        run_jobs(data, args.out, jobs)
 
     kinds = [str(k) for k in data['kind']]
     n = len(kinds)
