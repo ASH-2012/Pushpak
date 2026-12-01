@@ -1,0 +1,4 @@
+# command_post/requirements.txt
+ortools>=9.10,<10
+PyYAML>=6.0
+pytest>=7.0
