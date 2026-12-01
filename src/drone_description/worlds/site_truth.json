@@ -1,0 +1,887 @@
+{
+  "world": "site.sdf",
+  "frame": "world; equals Drone B odom frame (Drone B spawns at the origin on pad_command_post, yaw 0)",
+  "units": "metres and radians; yaw about +z; box size is [length along local x, width along local y, height]",
+  "thermal": "temperature_k fields are reserved for the thermal-camera step; site.sdf v1 has no Thermal plugins",
+  "site": {
+    "x_min": 2.0,
+    "x_max": 22.0,
+    "y_min": -10.0,
+    "y_max": 10.0
+  },
+  "low_zone": {
+    "x_min": -4.0,
+    "x_max": 12.5,
+    "y_min": -4.5,
+    "y_max": 4.5,
+    "max_height_m": 0.3
+  },
+  "search_box_b": {
+    "x_min": 4.0,
+    "x_max": 11.0,
+    "y_min": -4.0,
+    "y_max": 4.0
+  },
+  "entrance": {
+    "x": 2.0,
+    "y": 0.0
+  },
+  "pads": [
+    {
+      "name": "pad_command_post",
+      "x": 0.0,
+      "y": 0.0,
+      "clear_radius_m": 1.0,
+      "role": "command post; Drone B spawn, home and landing"
+    },
+    {
+      "name": "pad_drone_a",
+      "x": -2.5,
+      "y": -3.0,
+      "clear_radius_m": 1.0,
+      "role": "Drone A spawn (Drone A not flown yet)"
+    }
+  ],
+  "victims": [
+    {
+      "name": "victim_01",
+      "x": 5.5,
+      "y": 2.5,
+      "yaw": 0.4,
+      "texture": "victim_01.png",
+      "zone": "low",
+      "case": "open",
+      "cover": null,
+      "temperature_k": 306
+    },
+    {
+      "name": "victim_02",
+      "x": 7.5,
+      "y": -2.6,
+      "yaw": 1.9,
+      "texture": "victim_03.png",
+      "zone": "low",
+      "case": "partly_covered",
+      "cover": "debris_cover_01",
+      "temperature_k": 306
+    },
+    {
+      "name": "victim_03",
+      "x": 9.6,
+      "y": 0.6,
+      "yaw": -0.8,
+      "texture": "victim_02.png",
+      "zone": "low",
+      "case": "near_hazard",
+      "cover": null,
+      "temperature_k": 306
+    },
+    {
+      "name": "victim_04",
+      "x": 5.8,
+      "y": -0.6,
+      "yaw": 2.8,
+      "texture": "victim_01.png",
+      "zone": "low",
+      "case": "open",
+      "cover": null,
+      "temperature_k": 306
+    },
+    {
+      "name": "victim_05",
+      "x": 7.0,
+      "y": 8.2,
+      "yaw": 0.0,
+      "texture": "victim_03.png",
+      "zone": "building_n1",
+      "case": "inside_building",
+      "cover": null,
+      "temperature_k": 306
+    },
+    {
+      "name": "victim_06",
+      "x": 7.0,
+      "y": -6.6,
+      "yaw": 3.0,
+      "texture": "victim_02.png",
+      "zone": "building_s1",
+      "case": "partly_covered",
+      "cover": "debris_cover_02",
+      "temperature_k": 306
+    },
+    {
+      "name": "victim_07",
+      "x": 12.8,
+      "y": -0.8,
+      "yaw": 1.2,
+      "texture": "victim_01.png",
+      "zone": "building_e1",
+      "case": "in_collapse_zone",
+      "cover": null,
+      "temperature_k": 306
+    },
+    {
+      "name": "victim_08",
+      "x": 12.6,
+      "y": 7.0,
+      "yaw": -2.2,
+      "texture": "victim_03.png",
+      "zone": "fire_n",
+      "case": "near_hazard",
+      "cover": null,
+      "temperature_k": 306
+    }
+  ],
+  "decoys": [
+    {
+      "name": "decoy_shadow_01",
+      "kind": "shadow",
+      "temperature_k": null,
+      "shape": "box",
+      "x": 10.0,
+      "y": -2.0,
+      "yaw": 0.3,
+      "size": [
+        1.7,
+        0.5,
+        0.02
+      ],
+      "material": "shadow"
+    },
+    {
+      "name": "decoy_warm_01",
+      "kind": "warm_object",
+      "temperature_k": 330,
+      "shape": "box",
+      "x": 13.3,
+      "y": -3.6,
+      "yaw": 0.0,
+      "size": [
+        1.0,
+        0.6,
+        0.8
+      ],
+      "material": "metal_yellow"
+    }
+  ],
+  "hazards": [
+    {
+      "name": "fire_01",
+      "type": "fire",
+      "temperature_k": 700,
+      "model": {
+        "shape": "box",
+        "x": 15.5,
+        "y": 7.5,
+        "yaw": 0.0,
+        "size": [
+          1.5,
+          1.5,
+          0.6
+        ],
+        "material": "fire"
+      },
+      "polygon": [
+        [
+          13.75,
+          5.75
+        ],
+        [
+          17.25,
+          5.75
+        ],
+        [
+          17.25,
+          9.25
+        ],
+        [
+          13.75,
+          9.25
+        ]
+      ]
+    },
+    {
+      "name": "smoke_01",
+      "type": "smoke",
+      "model": null,
+      "polygon": [
+        [
+          15.5,
+          6.0
+        ],
+        [
+          21.0,
+          6.0
+        ],
+        [
+          21.0,
+          10.0
+        ],
+        [
+          15.5,
+          10.0
+        ]
+      ]
+    },
+    {
+      "name": "water_01",
+      "type": "water",
+      "model": {
+        "shape": "box",
+        "x": 9.0,
+        "y": 3.3,
+        "yaw": 0.0,
+        "size": [
+          2.0,
+          1.4,
+          0.01
+        ],
+        "material": "water"
+      },
+      "polygon": [
+        [
+          7.7,
+          2.3
+        ],
+        [
+          10.3,
+          2.3
+        ],
+        [
+          10.3,
+          4.3
+        ],
+        [
+          7.7,
+          4.3
+        ]
+      ]
+    },
+    {
+      "name": "wire_01",
+      "type": "downed_wire",
+      "model": {
+        "shape": "wire",
+        "from": [
+          12.0,
+          -7.5
+        ],
+        "to": [
+          9.0,
+          -4.4
+        ],
+        "radius": 0.01,
+        "material": "wire"
+      },
+      "polygon": [
+        [
+          13.061,
+          -7.517
+        ],
+        [
+          9.017,
+          -3.339
+        ],
+        [
+          7.939,
+          -4.383
+        ],
+        [
+          11.983,
+          -8.561
+        ]
+      ]
+    },
+    {
+      "name": "gas_01",
+      "type": "gas_leak",
+      "model": {
+        "shape": "cylinder",
+        "x": 13.2,
+        "y": 4.0,
+        "radius": 0.15,
+        "length": 1.2,
+        "material": "gas_red"
+      },
+      "polygon": [
+        [
+          15.51,
+          4.957
+        ],
+        [
+          14.157,
+          6.31
+        ],
+        [
+          12.243,
+          6.31
+        ],
+        [
+          10.89,
+          4.957
+        ],
+        [
+          10.89,
+          3.043
+        ],
+        [
+          12.243,
+          1.69
+        ],
+        [
+          14.157,
+          1.69
+        ],
+        [
+          15.51,
+          3.043
+        ]
+      ]
+    }
+  ],
+  "obstacles": [
+    {
+      "name": "wire_pole_01",
+      "shape": "cylinder",
+      "x": 12.0,
+      "y": -7.5,
+      "radius": 0.08,
+      "length": 4.0,
+      "material": "pole"
+    }
+  ],
+  "structures": [
+    {
+      "name": "n1_wall_north",
+      "building": "N1",
+      "damaged": true,
+      "shape": "box",
+      "x": 7.0,
+      "y": 9.875,
+      "yaw": 0.0,
+      "size": [
+        6.0,
+        0.25,
+        3.0
+      ],
+      "material": "brick"
+    },
+    {
+      "name": "n1_wall_west",
+      "building": "N1",
+      "damaged": true,
+      "shape": "box",
+      "x": 4.125,
+      "y": 8.0,
+      "yaw": 0.0,
+      "size": [
+        0.25,
+        3.5,
+        3.0
+      ],
+      "material": "brick"
+    },
+    {
+      "name": "n1_wall_east",
+      "building": "N1",
+      "damaged": true,
+      "shape": "box",
+      "x": 9.875,
+      "y": 8.0,
+      "yaw": 0.0,
+      "size": [
+        0.25,
+        3.5,
+        1.2
+      ],
+      "material": "brick"
+    },
+    {
+      "name": "n1_wall_south_a",
+      "building": "N1",
+      "damaged": true,
+      "shape": "box",
+      "x": 5.125,
+      "y": 6.125,
+      "yaw": 0.0,
+      "size": [
+        2.25,
+        0.25,
+        1.5
+      ],
+      "material": "brick"
+    },
+    {
+      "name": "n1_wall_south_b",
+      "building": "N1",
+      "damaged": true,
+      "shape": "box",
+      "x": 8.875,
+      "y": 6.125,
+      "yaw": 0.0,
+      "size": [
+        2.25,
+        0.25,
+        1.5
+      ],
+      "material": "brick"
+    },
+    {
+      "name": "s1_wall_fragment",
+      "building": "S1",
+      "damaged": true,
+      "shape": "box",
+      "x": 6.0,
+      "y": -9.875,
+      "yaw": 0.0,
+      "size": [
+        4.0,
+        0.25,
+        2.5
+      ],
+      "material": "brick"
+    },
+    {
+      "name": "s1_wall_west_stub",
+      "building": "S1",
+      "damaged": true,
+      "shape": "box",
+      "x": 4.125,
+      "y": -8.5,
+      "yaw": 0.0,
+      "size": [
+        0.25,
+        2.5,
+        1.0
+      ],
+      "material": "brick"
+    },
+    {
+      "name": "e1_wall_west",
+      "building": "E1",
+      "damaged": true,
+      "shape": "box",
+      "x": 14.125,
+      "y": 0.0,
+      "yaw": 0.0,
+      "size": [
+        0.25,
+        6.0,
+        2.6
+      ],
+      "material": "concrete"
+    },
+    {
+      "name": "e1_wall_north",
+      "building": "E1",
+      "damaged": false,
+      "shape": "box",
+      "x": 17.0,
+      "y": 2.875,
+      "yaw": 0.0,
+      "size": [
+        6.0,
+        0.25,
+        2.6
+      ],
+      "material": "concrete"
+    },
+    {
+      "name": "e1_wall_south",
+      "building": "E1",
+      "damaged": false,
+      "shape": "box",
+      "x": 17.0,
+      "y": -2.875,
+      "yaw": 0.0,
+      "size": [
+        6.0,
+        0.25,
+        2.6
+      ],
+      "material": "concrete"
+    },
+    {
+      "name": "e1_wall_east",
+      "building": "E1",
+      "damaged": false,
+      "shape": "box",
+      "x": 19.875,
+      "y": 0.0,
+      "yaw": 0.0,
+      "size": [
+        0.25,
+        6.0,
+        2.6
+      ],
+      "material": "concrete"
+    },
+    {
+      "name": "e1_roof",
+      "building": "E1",
+      "damaged": false,
+      "shape": "box",
+      "x": 17.0,
+      "y": 0.0,
+      "yaw": 0.0,
+      "size": [
+        6.0,
+        6.0,
+        0.2
+      ],
+      "material": "concrete",
+      "z": 2.7
+    }
+  ],
+  "rubble": [
+    {
+      "name": "n1_rubble_01",
+      "shape": "box",
+      "x": 5.2,
+      "y": 7.2,
+      "yaw": 0.3,
+      "size": [
+        1.0,
+        0.8,
+        0.6
+      ],
+      "material": "rubble"
+    },
+    {
+      "name": "n1_rubble_02",
+      "shape": "box",
+      "x": 8.8,
+      "y": 8.9,
+      "yaw": -0.4,
+      "size": [
+        1.2,
+        0.7,
+        0.8
+      ],
+      "material": "rubble"
+    },
+    {
+      "name": "s1_rubble_01",
+      "shape": "box",
+      "x": 5.2,
+      "y": -8.0,
+      "yaw": 0.2,
+      "size": [
+        1.6,
+        1.2,
+        1.4
+      ],
+      "material": "rubble"
+    },
+    {
+      "name": "s1_rubble_02",
+      "shape": "box",
+      "x": 7.7,
+      "y": -8.7,
+      "yaw": -0.3,
+      "size": [
+        1.8,
+        1.4,
+        1.8
+      ],
+      "material": "rubble"
+    },
+    {
+      "name": "s1_rubble_03",
+      "shape": "box",
+      "x": 9.0,
+      "y": -7.2,
+      "yaw": 0.6,
+      "size": [
+        1.0,
+        0.9,
+        0.9
+      ],
+      "material": "rubble"
+    },
+    {
+      "name": "s1_rubble_04",
+      "shape": "box",
+      "x": 6.2,
+      "y": -9.0,
+      "yaw": 0.1,
+      "size": [
+        1.0,
+        0.8,
+        0.7
+      ],
+      "material": "rubble"
+    },
+    {
+      "name": "s1_slab_01",
+      "shape": "box",
+      "x": 8.3,
+      "y": -9.3,
+      "yaw": 0.15,
+      "size": [
+        2.0,
+        1.0,
+        0.35
+      ],
+      "material": "slab"
+    },
+    {
+      "name": "e1_rubble_01",
+      "shape": "box",
+      "x": 13.4,
+      "y": 2.2,
+      "yaw": 0.4,
+      "size": [
+        0.8,
+        0.8,
+        1.0
+      ],
+      "material": "rubble"
+    },
+    {
+      "name": "rubble_01",
+      "shape": "box",
+      "x": 14.5,
+      "y": -6.5,
+      "yaw": 0.5,
+      "size": [
+        1.2,
+        1.0,
+        1.1
+      ],
+      "material": "rubble"
+    },
+    {
+      "name": "rubble_02",
+      "shape": "box",
+      "x": 17.5,
+      "y": -7.0,
+      "yaw": -0.2,
+      "size": [
+        1.5,
+        1.2,
+        0.8
+      ],
+      "material": "rubble"
+    },
+    {
+      "name": "rubble_03",
+      "shape": "box",
+      "x": 19.0,
+      "y": 5.5,
+      "yaw": 0.9,
+      "size": [
+        1.0,
+        1.0,
+        1.2
+      ],
+      "material": "rubble"
+    },
+    {
+      "name": "rubble_04",
+      "shape": "box",
+      "x": 2.5,
+      "y": -7.5,
+      "yaw": 0.3,
+      "size": [
+        1.0,
+        1.0,
+        0.9
+      ],
+      "material": "rubble"
+    }
+  ],
+  "debris": [
+    {
+      "name": "debris_cover_01",
+      "covers": "victim_02",
+      "shape": "box",
+      "x": 7.66,
+      "y": -3.07,
+      "yaw": 1.9,
+      "size": [
+        0.9,
+        0.5,
+        0.15
+      ],
+      "material": "concrete"
+    },
+    {
+      "name": "debris_cover_02",
+      "covers": "victim_06",
+      "shape": "box",
+      "x": 7.5,
+      "y": -6.67,
+      "yaw": 3.0,
+      "size": [
+        0.9,
+        0.5,
+        0.15
+      ],
+      "material": "concrete"
+    },
+    {
+      "name": "debris_low_01",
+      "covers": null,
+      "shape": "box",
+      "x": 4.6,
+      "y": -3.6,
+      "yaw": 0.3,
+      "size": [
+        0.6,
+        0.4,
+        0.15
+      ],
+      "material": "concrete"
+    },
+    {
+      "name": "debris_low_02",
+      "covers": null,
+      "shape": "box",
+      "x": 6.9,
+      "y": 0.9,
+      "yaw": 1.1,
+      "size": [
+        0.7,
+        0.35,
+        0.2
+      ],
+      "material": "concrete"
+    },
+    {
+      "name": "debris_low_03",
+      "covers": null,
+      "shape": "box",
+      "x": 8.6,
+      "y": -1.0,
+      "yaw": -0.5,
+      "size": [
+        0.8,
+        0.3,
+        0.25
+      ],
+      "material": "concrete"
+    },
+    {
+      "name": "debris_low_04",
+      "covers": null,
+      "shape": "box",
+      "x": 10.6,
+      "y": 2.0,
+      "yaw": 0.7,
+      "size": [
+        0.5,
+        0.5,
+        0.3
+      ],
+      "material": "concrete"
+    },
+    {
+      "name": "debris_low_05",
+      "covers": null,
+      "shape": "box",
+      "x": 4.8,
+      "y": 1.2,
+      "yaw": 0.2,
+      "size": [
+        0.6,
+        0.5,
+        0.18
+      ],
+      "material": "concrete"
+    },
+    {
+      "name": "debris_low_06",
+      "covers": null,
+      "shape": "box",
+      "x": 11.4,
+      "y": -1.6,
+      "yaw": 1.4,
+      "size": [
+        0.9,
+        0.4,
+        0.25
+      ],
+      "material": "concrete"
+    },
+    {
+      "name": "debris_low_07",
+      "covers": null,
+      "shape": "box",
+      "x": 6.4,
+      "y": 3.9,
+      "yaw": -0.2,
+      "size": [
+        0.8,
+        0.4,
+        0.12
+      ],
+      "material": "concrete"
+    },
+    {
+      "name": "debris_low_08",
+      "covers": null,
+      "shape": "box",
+      "x": 2.8,
+      "y": -1.8,
+      "yaw": 0.9,
+      "size": [
+        0.5,
+        0.4,
+        0.2
+      ],
+      "material": "concrete"
+    },
+    {
+      "name": "debris_low_09",
+      "covers": null,
+      "shape": "box",
+      "x": 9.9,
+      "y": -3.6,
+      "yaw": 0.4,
+      "size": [
+        0.7,
+        0.5,
+        0.2
+      ],
+      "material": "concrete"
+    },
+    {
+      "name": "debris_low_10",
+      "covers": null,
+      "shape": "box",
+      "x": 3.2,
+      "y": 2.6,
+      "yaw": -1.0,
+      "size": [
+        0.6,
+        0.3,
+        0.15
+      ],
+      "material": "concrete"
+    }
+  ],
+  "uwb_anchors": [
+    {
+      "name": "uwb_a1",
+      "x": 1.0,
+      "y": -5.0,
+      "z": 1.0,
+      "surveyed": true
+    },
+    {
+      "name": "uwb_a2",
+      "x": 1.0,
+      "y": 5.0,
+      "z": 1.0,
+      "surveyed": true
+    },
+    {
+      "name": "uwb_a3",
+      "x": 2.5,
+      "y": 6.5,
+      "z": 1.0,
+      "surveyed": false
+    }
+  ]
+}

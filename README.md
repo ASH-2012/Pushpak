@@ -75,11 +75,12 @@ All in ArduPilot SITL Copter 4.4.4 + Gazebo Harmonic + ROS 2 Humble, 26–29 Sep
 | Two real laptops, laptop hotspot, no broker (26 Sep, hardware) | peer loss detected in **1.78 s** |
 | Survivor detection, open ground (R1 flights 1 and 3, 29 Sep; HELIOS baseline, 28 Nov) | 3/3 in each; first-fix error 0.41–1.63 m, latest-fix 0.19–1.57 m; 0 false alarms in one bare-ground run. Detection flight 1 found 2 of 3: its path never reached victim_03 |
 | Earthquake world `collapse.sdf` (29 Nov) | 10/10 waypoints; **3/3, including a figure partly covered by debris**; 0 false alarms during the search; real-time factor 1.00. Afterwards, hovering on dead reckoning for 20 min, the scout drifted into the rubble, reported 7 false people at 40–54 % and crashed |
+| Large earthquake site `site.sdf` (1 Dec): first search of its open part | 8 victims, 3 damaged buildings, 5 hazard types, 2 decoys; the scout searched the 7 × 8 m part with nothing taller than 0.30 m: 14/14 waypoints in 100 s; **4/4 found there, including a partly covered figure**; first-fix error 0.31–0.87 m; **0 false alarms, the person-shaped shadow decoy not reported**; real-time factor 0.97. The other 4 victims wait for obstacle avoidance and Drone A |
 | Offline rotation sweep (clean images, 3 decals × 96 body angles) | plain YOLOv8n 164/288 poses; **12 rotations (the flight setting) 288/288, lowest 0.69**; 24 rotations 288/288, lowest 0.82 |
 | Detection time, RTX 3050 laptop GPU | model call 35 ms at 12 rotations vs 71 ms at 24 (offline, same process); 77 ms per frame in flight at 12 rotations with the simulator running. The Orin Nano has not been timed |
 | Detector on the sponsor's chip (30 Nov; hosted Qualcomm RB3 Gen 2, QCS6490, through AI Hub; not simulation) | INT8, all on the NPU: **5.5 ms** per image, **59 ms** for the 12-rotation flight batch (median of 100 runs); float runs on the GPU at 55 / 191 ms. Model time only; INT8 accuracy not yet measured |
 | Command-post planner on a test snapshot (1 Dec; offline, perfect detections from the site world's layout) | 8 survivors ranked with written reasons, 3 of them inside collapse zones; every survivor reachable, routes 4.1–15.0 m; two-team rescue plan **proven optimal** by OR-Tools CP-SAT; 0.46 s for the whole plan on a MacBook Air |
-| Automated tests | 119 pass on `arch/v2` 5319d69 (1 Dec): pushpak_brain 32, perception 46, tools 34, Rust 5 + 2; command-post planner 22 (MacBook Air, Python 3.14 with OR-Tools) |
+| Automated tests | 138 pass in the HELIOS container (2 Dec, site world branch on `arch/v2` ff0877b): pushpak_brain 32, perception 46, tools 53, Rust 5 + 2; command-post planner 22 (MacBook Air, Python 3.14 with OR-Tools) |
 | Fire and smoke detector, D-Fire test split (4 Oct, offline, not simulation) | YOLOv8n fine-tuned on D-Fire; 4,302 test images: smoke mAP50 **0.81** (P 0.78, R 0.76), fire mAP50 **0.70** (P 0.69, R 0.63); both classes 0.75 |
 | Bench check, real camera and real person (4 Oct, hardware) | laptop webcam, a person lying on the floor in dim light, YOLOv8n at 8–11 fps on a laptop, flight-controller attitude read live: a box in about 55 % of a 21 s recording, longest gap under 1 s |
 
@@ -133,6 +134,9 @@ cd dashboard && npm install && npm run dev
 # container, terminal 2: the whole stack in one launch (Gazebo server, ArduPilot SITL, MAVROS, estimator,
 # brain, perception, telemetry, takeoff handshake). Never launch swarm_bringup.launch.py as well
 ./launch_sim.sh drone_id:=1 auto_takeoff:=true
+# the large earthquake site instead (its layout is worlds/site_truth.json; tools/build_site_world.py writes site.sdf):
+# ./launch_sim.sh drone_id:=1 auto_takeoff:=true world:=/workspace/src/drone_description/worlds/site.sdf \
+#     params_overlay:=/workspace/src/drone_bringup/config/pushpak_params_site.yaml
 
 # optional, Gazebo GUI: on the host run `xhost +local:root`, then
 # `docker exec -it -e DISPLAY=$DISPLAY swarm_brain_container gz sim -g`

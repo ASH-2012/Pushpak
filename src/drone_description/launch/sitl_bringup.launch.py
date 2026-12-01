@@ -116,7 +116,8 @@ def generate_launch_description():
         PythonLaunchDescriptionSource([os.path.join(drone_bringup_dir, 'launch', 'swarm_bringup.launch.py')]),
         launch_arguments={'use_sim_time': use_sim_time,
                           'drone_id': LaunchConfiguration('drone_id'),
-                          'auto_takeoff': LaunchConfiguration('auto_takeoff')}.items()
+                          'auto_takeoff': LaunchConfiguration('auto_takeoff'),
+                          'params_overlay': LaunchConfiguration('params_overlay')}.items()
     )
 
     # 8. Strict Deterministic Execution Handoff
@@ -152,6 +153,10 @@ def generate_launch_description():
                               description='Radar constant bias on body x, m/s (always a decimal)'),
         DeclareLaunchArgument('drone_id', default_value='1',
                               description='Zenoh drone_id of this vehicle'),
+        DeclareLaunchArgument('params_overlay',
+                              default_value=os.path.join(drone_bringup_dir, 'config', 'pushpak_params.yaml'),
+                              description='Full path of a YAML loaded after pushpak_params.yaml; '
+                                          'the site world uses config/pushpak_params_site.yaml'),
         DeclareLaunchArgument(
             'camera_rate', default_value='30',
             description='Camera update rate in Hz'),
