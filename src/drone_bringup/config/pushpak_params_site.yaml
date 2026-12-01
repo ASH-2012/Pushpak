@@ -1,0 +1,12 @@
+# src/drone_bringup/config/pushpak_params_site.yaml
+# Overlay for the large earthquake site (worlds/site.sdf, layout in worlds/site_truth.json).
+# Loaded after pushpak_params.yaml through the launch argument
+#   params_overlay:=/workspace/src/drone_bringup/config/pushpak_params_site.yaml
+# so only the values below change. Drone B spawns on the command-post pad at the origin and
+# searches the low zone box (site_truth.json "search_box_b"); nothing in it is taller than 0.30 m.
+pushpak_brain:
+  ros__parameters:
+    explore_x_min_m: 4.0
+    explore_x_max_m: 11.0
+    explore_y_min_m: -4.0
+    explore_y_max_m: 4.0
