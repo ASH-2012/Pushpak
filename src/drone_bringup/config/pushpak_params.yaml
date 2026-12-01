@@ -42,3 +42,37 @@ perception_node:
     odom_staleness_sec: 0.5
     tta_angles_deg: [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330]
     detection_dir: "/workspace/detections"
+
+# Command-post planner (command_post/planner, not a ROS node). The ros__parameters level keeps
+# this file valid for the ROS nodes that read it; command_post/planner/params.py reads this block.
+command_post_planner:
+  ros__parameters:
+    grid_resolution_m: 0.25
+    obstacle_clearance_m: 0.25
+    collapse_zone_factor: 1.5
+    collapse_zone_cost: 8.0
+    density_radius_m: 10.0
+    density_threshold: 0.8
+    density_min_structures: 3
+    density_cost: 1.0
+    route_warn_m: 1.0
+    score_hazard_inside: 60
+    score_hazard_1m: 50
+    score_hazard_2m: 40
+    score_hazard_5m: 20
+    score_collapse_zone: 30
+    score_high_risk_area: 10
+    score_partly_covered: 15
+    score_body_heat: 10
+    score_waiting_per_min: 1
+    score_waiting_max: 20
+    score_unconfirmed: -10
+    unconfirmed_confidence: 0.6
+    unconfirmed_sightings: 3
+    level_critical: 60
+    level_high: 30
+    walk_speed_mps: 1.0
+    carry_speed_mps: 0.5
+    rescue_time_s: 300
+    weight_per_score_point: 0.1
+    solver_time_limit_s: 5.0
