@@ -68,6 +68,19 @@ def solve(
     for k in range(n_teams):
         model.AddNoOverlap(team_intervals[k])
 
+    # Dominance: for any fixed assignment, ordering each team's jobs by duration / weight
+    # (Smith's rule) is optimal, so only that order is searched. Teams are interchangeable,
+    # so the first job in that order goes to the first team. Both cut the search without
+    # losing an optimum, which lets the solver prove optimality instead of timing out.
+    smith = sorted(range(n_jobs), key=lambda i: (int(jobs[i]["duration_s"]) / int(jobs[i]["weight"]),
+                                                 str(jobs[i]["id"])))
+    for k in range(n_teams):
+        for a, i in enumerate(smith):
+            for j in smith[a + 1:]:
+                model.Add(starts[(j, k)] >= starts[(i, k)] + int(jobs[i]["duration_s"])).OnlyEnforceIf(
+                    [presence[(i, k)], presence[(j, k)]])
+    model.Add(presence[(smith[0], 0)] == 1)
+
     model.Minimize(sum(int(jobs[i]["weight"]) * ends[i] for i in range(n_jobs)))
 
     solver = cp_model.CpSolver()

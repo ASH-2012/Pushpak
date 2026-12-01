@@ -54,7 +54,7 @@ command_post_planner:
     density_radius_m: 10.0
     density_threshold: 0.8
     density_min_structures: 3
-    density_cost: 4.0
+    density_cost: 1.0
     route_warn_m: 1.0
     score_hazard_inside: 60
     score_hazard_1m: 50

@@ -59,3 +59,4 @@ def test_fixture_plan_matches_brute_force(
     ]
     team_ids = [t["id"] for t in snapshot["teams"]]
     assert plan["solver"]["objective"] == brute_force(jobs, team_ids)
+    assert plan["solver"]["status"] == "OPTIMAL"

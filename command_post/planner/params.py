@@ -14,7 +14,7 @@ DEFAULTS: dict[str, float | int] = {
     "density_radius_m": 10.0,
     "density_threshold": 0.8,
     "density_min_structures": 3,
-    "density_cost": 4.0,
+    "density_cost": 1.0,
     "route_warn_m": 1.0,
     "score_hazard_inside": 60,
     "score_hazard_1m": 50,
@@ -52,7 +52,7 @@ def load(path: str | None = None) -> dict[str, float | int]:
         return result
 
     with open(path, "r", encoding="utf-8") as fh:
-        data: Any = yaml.load(fh, Loader=yaml.FullLoader)
+        data: Any = yaml.safe_load(fh)
 
     if not isinstance(data, dict):
         return result
