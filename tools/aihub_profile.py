@@ -7,8 +7,15 @@ Four configurations, each compiled to LiteRT (TFLite) and profiled on the real d
   int8,  batch 1    weights and activations quantized to INT8 (w8a8) by an AI Hub quantize job
   int8,  batch 12
 
-Calibration frames come from tools/aihub_calib_frames.py (our own simulated camera). They only set
-the INT8 ranges for this timing profile; INT8 accuracy is not measured here.
+Calibration frames come from tools/aihub_calib_frames.py (plain letterboxed frames, --calib) or,
+better, from tools/aihub_accuracy_frames.py (--calib-batches): the 12 rotated images perception
+really sends, one batch per frame. INT8 accuracy is measured separately (tools/aihub_accuracy.py).
+
+--split-outputs: YOLOv8's single output packs box coordinates (0-416 px) and class scores (0-1)
+into one tensor, so INT8 gives both one scale of about 1.66 and every class score rounds to 0: the
+INT8 model profiled on 30 Nov found nobody (measurement 11). With this flag the final Concat is
+removed and boxes and scores become two outputs, each quantized with its own scale. The float
+model computes exactly the same numbers either way (checked with onnxruntime when it is installed).
 
 Before upload, each ONNX file is copied with graph inputs and outputs removed from value_info
 (Ultralytics' export lists output0 there too, which the ONNX IR forbids and AI Hub rejects). The
@@ -27,6 +34,9 @@ once with `qai-hub configure`). Never run ONNX export or installs inside the fli
   ~/.venvs/aihub/bin/python tools/aihub_profile.py \\
       --b1 bags/aihub/yolov8n_416_b1.onnx --b12 bags/aihub/yolov8n_416_b12.onnx \\
       --calib bags/aihub/calib_frames.npz --out bags/aihub
+  ~/.venvs/aihub/bin/python tools/aihub_profile.py --split-outputs --only int8_b1 int8_b12 \\
+      --b1 bags/aihub/yolov8n_416_b1.onnx --b12 bags/aihub/yolov8n_416_b12.onnx \\
+      --calib-batches bags/aihub/calib_rot_frames.npz --out bags/aihub/e26b
 """
 
 import argparse
@@ -38,7 +48,11 @@ import time
 import traceback
 
 import numpy as np
-import qai_hub as hub
+
+try:
+    import qai_hub as hub
+except ImportError:  # the pure functions below are tested without it
+    hub = None
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from aihub_summary import batch_of, summarise  # noqa: E402  (same folder; one definition of the numbers)
@@ -66,22 +80,94 @@ def wait_ok(job, what):
     print(f'  {what} job done')
 
 
-def prepare_onnx(path, out_dir):
-    """Copy of the model with graph inputs/outputs removed from value_info, checked by onnx."""
+def split_concat_output(model, output='output0'):
+    """Replace the final Concat(boxes, sigmoid scores) that makes `output` with two graph outputs,
+    'boxes' (B, 4, A) and 'scores' (B, C, A). Returns the model (changed in place)."""
+    from onnx import helper
+    g = model.graph
+    node = next((n for n in g.node if output in n.output), None)
+    if node is None or node.op_type != 'Concat' or len(node.input) != 2:
+        raise SystemExit(f'{output} is not made by a two-input Concat; cannot split it')
+    axis = next((a.i for a in node.attribute if a.name == 'axis'), None)
+    if axis != 1:
+        raise SystemExit(f'the Concat making {output} joins axis {axis}, expected 1')
+    producer = {o: n.op_type for n in g.node for o in n.output}
+    sig = [i for i in node.input if producer.get(i) == 'Sigmoid']
+    if len(sig) != 1:
+        got = [producer.get(i) for i in node.input]
+        raise SystemExit(f'expected exactly one Sigmoid input to the Concat, got {got}')
+    scores_in = sig[0]
+    boxes_in = next(i for i in node.input if i != scores_in)
+    out_vi = next(o for o in g.output if o.name == output)
+    dims = [d.dim_value for d in out_vi.type.tensor_type.shape.dim]
+    if len(dims) != 3 or dims[1] <= 4 or 0 in dims:
+        raise SystemExit(f'{output} has shape {dims}; expected a static (B, 4 + classes, A)')
+    elem = out_vi.type.tensor_type.elem_type
+    g.node.remove(node)
+    g.output.remove(out_vi)
+    for v in [v for v in g.value_info if v.name == output]:
+        g.value_info.remove(v)
+    g.node.extend([helper.make_node('Identity', [boxes_in], ['boxes'], name='pushpak_split_boxes'),
+                   helper.make_node('Identity', [scores_in], ['scores'], name='pushpak_split_scores')])
+    g.output.extend([helper.make_tensor_value_info('boxes', elem, [dims[0], 4, dims[2]]),
+                     helper.make_tensor_value_info('scores', elem, [dims[0], dims[1] - 4, dims[2]])])
+    return model
+
+
+def check_split(original, split):
+    """With onnxruntime: concat(boxes, scores) of the split model must equal output0 exactly."""
+    try:
+        import onnxruntime as ort
+    except ImportError:
+        print('  onnxruntime not installed in this venv: equivalence check skipped')
+        return None
+    a = ort.InferenceSession(original, providers=['CPUExecutionProvider'])
+    b = ort.InferenceSession(split, providers=['CPUExecutionProvider'])
+    inp = a.get_inputs()[0]
+    x = np.random.default_rng(0).random(inp.shape, dtype=np.float32)
+    want = a.run(None, {inp.name: x})[0]
+    boxes, scores = b.run(['boxes', 'scores'], {inp.name: x})
+    diff = float(np.max(np.abs(np.concatenate([boxes, scores], axis=1) - want)))
+    print(f'  split check: max |difference| {diff:g} on a random input')
+    if diff > 1e-5:
+        raise SystemExit('the split model does not reproduce output0')
+    return diff
+
+
+def prepare_onnx(path, out_dir, split=False):
+    """Copy of the model with graph inputs/outputs removed from value_info (and the output split
+    in two when asked), checked by onnx."""
     try:
         import onnx
     except ImportError:
         raise SystemExit('onnx is not installed in this venv: ~/.venvs/aihub/bin/pip install onnx')
     model = onnx.load(path)
+    if split:
+        split_concat_output(model)
     io_names = {v.name for v in model.graph.input} | {v.name for v in model.graph.output}
     dup = [v for v in model.graph.value_info if v.name in io_names]
     for v in dup:
         model.graph.value_info.remove(v)
     onnx.checker.check_model(model)
-    out = os.path.join(out_dir, os.path.basename(path).replace('.onnx', '_hub.onnx'))
+    suffix = '_split_hub.onnx' if split else '_hub.onnx'
+    out = os.path.join(out_dir, os.path.basename(path).replace('.onnx', suffix))
     onnx.save(model, out)
-    print(f'{path}: removed {[v.name for v in dup] or "nothing"} from value_info, checked, saved {out}')
+    print(f'{path}: removed {[v.name for v in dup] or "nothing"} from value_info'
+          f'{", split output0 into boxes + scores" if split else ""}, checked, saved {out}')
+    if split:
+        check_split(path, out)
     return out
+
+
+def calib_from_batches(path):
+    """Calibration samples from tools/aihub_accuracy_frames.py output: (batch-1 list, batch-12 list)."""
+    images = np.load(path)['images']
+    if images.ndim != 5 or images.shape[1] != 12 or images.shape[-1] != 3:
+        raise SystemExit(f'{path}: expected images (N, 12, H, W, 3), got {images.shape}')
+    b12 = [np.ascontiguousarray(images[i].transpose(0, 3, 1, 2), dtype=np.float32) / 255.0
+           for i in range(images.shape[0])]
+    b1 = [b[k:k + 1] for b in b12 for k in range(b.shape[0])]
+    return b1, b12
 
 
 def run_config(tag, onnx_path, calib_samples, device, out_dir, row):
@@ -132,28 +218,40 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--b1', required=True, help='ONNX export with batch 1')
     ap.add_argument('--b12', required=True, help='ONNX export with batch 12')
-    ap.add_argument('--calib', required=True, help='npz from tools/aihub_calib_frames.py')
+    cal = ap.add_mutually_exclusive_group(required=True)
+    cal.add_argument('--calib', help='npz from tools/aihub_calib_frames.py (plain frames)')
+    cal.add_argument('--calib-batches', help='npz from tools/aihub_accuracy_frames.py (the 12 flight rotations)')
+    ap.add_argument('--split-outputs', action='store_true', help='boxes and scores as two outputs (see above)')
     ap.add_argument('--out', required=True, help='folder for the profile JSON files and the summary CSV')
     ap.add_argument('--only', nargs='*', help='run only these configs (float_b1 float_b12 int8_b1 int8_b12)')
     args = ap.parse_args()
+    if hub is None:
+        raise SystemExit('qai_hub is not installed: run this with ~/.venvs/aihub/bin/python')
 
-    frames = np.load(args.calib)['images'].astype(np.float32)
-    if frames.ndim != 4 or frames.shape[0] < 12:
-        raise SystemExit(f'{args.calib}: need at least 12 frames of shape (3, H, W), got {frames.shape}')
-    calib_b1 = [frames[i:i + 1] for i in range(frames.shape[0])]
-    calib_b12 = [frames[:12]]
+    if args.calib:
+        frames = np.load(args.calib)['images'].astype(np.float32)
+        if frames.ndim != 4 or frames.shape[0] < 12:
+            raise SystemExit(f'{args.calib}: need at least 12 frames of shape (3, H, W), got {frames.shape}')
+        calib_b1 = [frames[i:i + 1] for i in range(frames.shape[0])]
+        calib_b12 = [frames[:12]]
+        source = f'{frames.shape[0]} plain frames from {args.calib}'
+    else:
+        calib_b1, calib_b12 = calib_from_batches(args.calib_batches)
+        source = f'{len(calib_b12)} frames x 12 rotations from {args.calib_batches}'
 
+    wanted = set(args.only or ('float_b1', 'float_b12', 'int8_b1', 'int8_b12'))
     os.makedirs(args.out, exist_ok=True)
-    args.b1 = prepare_onnx(args.b1, args.out)
-    args.b12 = prepare_onnx(args.b12, args.out)
+    if wanted & {'float_b1', 'int8_b1'}:
+        args.b1 = prepare_onnx(args.b1, args.out, args.split_outputs)
+    if wanted & {'float_b12', 'int8_b12'}:
+        args.b12 = prepare_onnx(args.b12, args.out, args.split_outputs)
     device = hub.Device(DEVICE)
     print(f'qai-hub {getattr(hub, "__version__", "?")}, device "{DEVICE}", compile options "{COMPILE_OPTIONS}"')
-    print(f'calibration: {frames.shape[0]} frames from {args.calib}')
+    print(f'calibration: {source}; outputs {"split (boxes + scores)" if args.split_outputs else "as exported"}')
 
     configs = [('float_b1', args.b1, None), ('float_b12', args.b12, None),
                ('int8_b1', args.b1, calib_b1), ('int8_b12', args.b12, calib_b12)]
-    if args.only:
-        configs = [c for c in configs if c[0] in args.only]
+    configs = [c for c in configs if c[0] in wanted]
 
     rows = []
     for tag, path, calib in configs:
