@@ -16,7 +16,7 @@ Better slides cannot raise PUSHPAK's technical credibility; only measurements ca
 | # | Measurement | Owner | Replaces |
 |---|---|---|---|
 | 1 | 12-rotation offline sweep + controlled 12 vs 24 timing | **Done 2 Oct** | 288/288, lowest 0.69; model call 35 vs 71 ms |
-| 2 | Cause of the speed surging in GUIDED velocity mode (`ODOMETRY_ANALYSIS.md` §6) | Ashutosh | an unexplained 1.30 m/s against a 0.70 m/s command |
+| 2 | Cause of the speed surging in GUIDED velocity mode (`ODOMETRY_ANALYSIS.md` §6) | **Done 6 Dec** | Mainly ArduPilot's position correction in GUIDED velocity mode; a late velocity estimate is a smaller factor (E31) |
 | 3 | Tr(Σv) during the bias hovers, quoted from the logs | **Done 29 Nov** | median 0.0203, max 0.0232 m²/s² at 0, 0.05 and 0.10 m/s bias: identical (E4) |
 | 4 | Hover endurance and temperatures on the 5-inch test quad | Kanishk | single-digit-minutes estimate |
 | 5 | Companion-computer power cut on the bench: what ArduPilot does and how fast | Kanishk / Ashutosh | "FC fail-safe: to measure" |
@@ -31,7 +31,8 @@ Better slides cannot raise PUSHPAK's technical credibility; only measurements ca
 
 | Item | Why |
 |---|---|
-| Single EKF3 estimator; retire `ekf_node` + `vio_bridge_node` | IMU is fused twice today |
+| Single EKF3 estimator; retire `ekf_node` + `vio_bridge_node` | IMU is fused twice today, and the filter's velocity, with no IMU acceleration, arrives late (E31) |
+| Position correction off in GUIDED velocity mode (`GUID_OPTIONS` 16) as the default, once a zero-velocity hold is measured with it | The main cause of the speed surge (E31); without it a hold may drift further |
 | Radar vs optical-flow consistency check; re-enable Pipeline A | Only way to see a velocity bias in flight |
 | FS-3 (velocity lost → optical flow, else hold or land) | Designed; deferred from the demo build |
 | FS-2 retrace to the last point with a link | Holding in place drifts: 0.85 × 0.66 m in 167 s (E23) |

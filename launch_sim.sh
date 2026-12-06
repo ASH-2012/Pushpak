@@ -53,9 +53,11 @@ cleanup() {
 }
 
 LAUNCH_PGID=""
+TAIL_PID=""
 on_exit() {
     echo
     echo "[launch_sim] shutting down"
+    [ -n "$TAIL_PID" ] && kill "$TAIL_PID" 2>/dev/null
     [ -n "$LAUNCH_PGID" ] && kill -9 -"$LAUNCH_PGID" 2>/dev/null
     cleanup
     exit 130
@@ -67,7 +69,8 @@ for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
     sleep 2
     : > "$LOG"
 
-    setsid ros2 launch drone_description sitl_bringup.launch.py "$@" > "$LOG" 2>&1 &
+    # 9>&- : children do not inherit the lock; only this harness holds it
+    setsid ros2 launch drone_description sitl_bringup.launch.py "$@" > "$LOG" 2>&1 9>&- &
     LAUNCH_PGID=$!
 
     ok=0
@@ -83,7 +86,7 @@ for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
         echo "[launch_sim] log: $LOG"
         echo "[launch_sim] Ctrl+C to stop."
         echo "---"
-        tail -f "$LOG" &
+        tail -f "$LOG" 9>&- &
         TAIL_PID=$!
         wait "$LAUNCH_PGID"
         kill "$TAIL_PID" 2>/dev/null

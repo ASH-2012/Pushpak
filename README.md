@@ -138,6 +138,10 @@ cd dashboard && npm install && npm run dev
 # ./launch_sim.sh drone_id:=1 auto_takeoff:=true world:=/workspace/src/drone_description/worlds/site.sdf \
 #     params_overlay:=/workspace/src/drone_bringup/config/pushpak_params_site.yaml
 
+# host, for a recorded flight instead of the terminals above: gateway, simulation and recorder start and stop
+# in order, crops and logs are kept next to the bag, then it is scored (options: tools/fly.sh --help)
+docker exec -it swarm_brain_container bash /workspace/tools/fly.sh NAME
+
 # optional, Gazebo GUI: on the host run `xhost +local:root`, then
 # `docker exec -it -e DISPLAY=$DISPLAY swarm_brain_container gz sim -g`
 ```
@@ -147,7 +151,7 @@ The model weights (`/workspace/yolov8n.pt`) and rosbags are kept out of git (§1
 ```bash
 python3 -m pytest -q src/pushpak_brain/test        # 32
 python3 -m pytest -q src/navigation_brain/test     # 46
-(cd tools && python3 -m pytest -q test_zenoh_gateway.py)   # 6
+python3 -m pytest -q tools                         # every tool test; counts in docs/EVIDENCE.md E27
 cargo test --locked --manifest-path src/pushpak_telemetry/Cargo.toml
 cargo test --locked --manifest-path src/pushpak_peer/Cargo.toml
 ```
@@ -708,8 +712,9 @@ State these before judges find them.
    are never mixed. Survivor positions on the dashboard carry the absolute error.
 10. **Speed is not held at the commanded limit.** `pushpak_brain` clamps every command to ≤ 0.70 m/s, but in
    the same run the 1-second speed reached 1.30 m/s and surged with a period of about 4 s (truth and the
-   estimate agree, so this is velocity tracking in the flight controller, not estimation). Cause not yet
-   tested; see `docs/ODOMETRY_ANALYSIS.md`.
+   estimate agree, so this is velocity tracking in the flight controller, not estimation). Tested on 6 Dec
+   (`docs/EVIDENCE.md` E31): mainly ArduPilot's position correction in GUIDED velocity mode; see
+   `docs/ODOMETRY_ANALYSIS.md` §6.
 
 ---
 
@@ -723,7 +728,8 @@ State these before judges find them.
 | `ekf_health` is transmitted but no producer sets `status_flags` bits 0, 1, 3 or 4; add `EkfHealthPanel.tsx` once one does | Ashutosh | after the demo path works |
 | Hardware inventory and rig tier (1/2/3) | Kanishk | **done 29 Sep**: Betaflight flight controller + ESC, webcam, 5-inch test quad; T-6 fired |
 | 12-rotation offline sweep (the flight setting) and a controlled 12 vs 24 timing | Raunak / Ashutosh | **done 2 Oct**: 288/288, lowest 0.69; model call 35 vs 71 ms |
-| Find the cause of the speed surging in GUIDED velocity mode (§15 item 10) | Ashutosh | before the next flight test |
+| Find the cause of the speed surging in GUIDED velocity mode (§15 item 10) | Ashutosh | **done 6 Dec**: mainly ArduPilot's position correction in GUIDED velocity mode (E31) |
+| Measure a zero-velocity hold with the position correction off (`GUID_OPTIONS` 16) before making it the default | Ashutosh | with the mission loop |
 | Pin rustc 1.98.1 in `Dockerfile`; delete build dirs in the same layer to shrink the image | Ashutosh | next Dockerfile change |
 | SITL LAND panic (`Location::get_alt_cm` on an uninitialised location) not reproduced on 28 Sep: on a clean launch, after a 53 s hover, killing `pushpak_brain` fired FS-4 in 1.05 s and the vehicle landed and disarmed 5.1 s later (bag `fs4_land_2_2026-09-27`). In hover the FCU rangefinder read 1.63 m and the FCU global position stayed 0/0, so LAND took the rangefinder route. Likely remaining panic path: rangefinder unhealthy when LAND starts, falling back to a location with no lat/lon. Operating rule: LAND begins inside the rangefinder range (0.10–4.0 m). Conditions of the original failure were not recorded; 27 Sep evening runs also had nodes surviving from earlier launches (fixed in `launch_sim.sh`). | Ashutosh | residual; recheck if flight altitude changes |
 
