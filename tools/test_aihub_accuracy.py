@@ -151,3 +151,17 @@ def test_join_outputs_puts_the_boxes_first_whatever_the_order():
     assert single[0].shape == (12, 84, A)
     with pytest.raises(SystemExit):
         acc.join_outputs({'a': scores, 'b': scores})
+
+
+def test_score_stats_shows_a_capped_model():
+    capped = [[(10, 10, 5, 5, 0.5), (40, 40, 5, 5, 0.5)], [], [(20, 20, 5, 5, 0.5)]]
+    s = acc.score_stats(capped)
+    assert s == {'detections': 3, 'lowest': 0.5, 'median': 0.5, 'highest': 0.5, 'distinct': 1}
+    spread = acc.score_stats([[(1, 1, 1, 1, 0.61)], [(2, 2, 1, 1, 0.91), (3, 3, 1, 1, 0.75)]])
+    assert spread['distinct'] == 3 and spread['highest'] == 0.91
+    assert acc.score_stats([[], []])['detections'] == 0
+
+
+def test_jobs_file_keeps_the_old_name_for_int8():
+    assert acc.jobs_file('out', 'int8') == os.path.join('out', 'm11_jobs.json')
+    assert acc.jobs_file('out', 'w8a16') == os.path.join('out', 'm11_jobs_w8a16.json')

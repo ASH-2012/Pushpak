@@ -20,10 +20,17 @@ published detections (PyTorch on the laptop GPU) on the same frames.
 A model compiled with split outputs (tools/aihub_profile.py --split-outputs) returns boxes and
 scores separately; they are joined back into the (12, 84, A) layout before decoding.
 
+--quant-name labels the quantized model in files and tables (default int8): the 16-bit-activation
+model of measurement 11b is scored with --quant-name w8a16 and its compile job in --quant-compile.
+For each model the confidence spread is printed too (lowest, median, highest, distinct values),
+because the first split INT8 model gave every person exactly 0.50 (E30).
+
 Runs on the HELIOS host in the AI Hub venv; the outputs are saved, so --reuse re-scores without new jobs:
   ~/.venvs/aihub/bin/python tools/aihub_accuracy.py --frames bags/aihub/m11_frames.npz --out bags/aihub/m11
   ~/.venvs/aihub/bin/python tools/aihub_accuracy.py --frames bags/aihub/m11_frames.npz --out bags/aihub/m11b \\
       --int8-compile <compile job of the split INT8 model> --float-outputs bags/aihub/m11/m11_outputs_float.npy
+  ~/.venvs/aihub/bin/python tools/aihub_accuracy.py --frames bags/aihub/m11_frames.npz --out bags/aihub/m11c \\
+      --quant-name w8a16 --quant-compile <compile job of w8a16_b12_qnn> --float-outputs bags/aihub/m11/m11_outputs_float.npy
 """
 
 import argparse
@@ -31,6 +38,7 @@ import csv
 import json
 import math
 import os
+import re
 import sys
 import time
 
@@ -167,6 +175,20 @@ def compare(ref_frames, test_frames, kinds):
     return out
 
 
+def score_stats(frames):
+    """Confidence spread over every detection in frames (lists of (cx, cy, w, h, conf))."""
+    conf = sorted(float(d[4]) for f in frames for d in f)
+    if not conf:
+        return {'detections': 0, 'lowest': None, 'median': None, 'highest': None, 'distinct': 0}
+    return {'detections': len(conf), 'lowest': conf[0], 'median': float(np.median(conf)),
+            'highest': conf[-1], 'distinct': len({round(c, 3) for c in conf})}
+
+
+def jobs_file(out_dir, quant):
+    """m11_jobs.json for the int8 run (as before), m11_jobs_<name>.json for any other quantized model."""
+    return os.path.join(out_dir, 'm11_jobs.json' if quant == 'int8' else f'm11_jobs_{quant}.json')
+
+
 def load_outputs(path, n):
     """Saved raw outputs as (n, 12, 84, A); accepts (n, 12, A, 84) too."""
     raw = np.load(path)
@@ -224,7 +246,7 @@ def model_inputs(images, shape):
     return out
 
 
-def run_jobs(data, out_dir, compile_jobs):
+def run_jobs(data, out_dir, compile_jobs, quant='int8'):
     import qai_hub as hub
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from aihub_profile import DEVICE, INPUT_NAME, job_ref, wait_ok
@@ -253,7 +275,7 @@ def run_jobs(data, out_dir, compile_jobs):
         arr = np.stack(join_outputs(outs))
         np.save(os.path.join(out_dir, f'm11_outputs_{tag}.npy'), arr)
         print(f'{tag}: outputs {list(outs)} -> {arr.shape} saved')
-    with open(os.path.join(out_dir, 'm11_jobs.json'), 'w') as f:
+    with open(jobs_file(out_dir, quant), 'w') as f:
         json.dump({'compile': compile_jobs, 'inference': {tag: job.job_id for tag, job in jobs.items()}}, f, indent=1)
 
 
@@ -263,9 +285,14 @@ def main():
     ap.add_argument('--out', required=True, help='folder for the raw outputs and the summary')
     ap.add_argument('--reuse', action='store_true', help='score the saved outputs; submit no jobs')
     ap.add_argument('--float-compile', default=FLOAT_COMPILE_JOB)
-    ap.add_argument('--int8-compile', default=INT8_COMPILE_JOB)
+    ap.add_argument('--quant-compile', '--int8-compile', dest='quant_compile', default=INT8_COMPILE_JOB,
+                    help='compile job of the quantized model (--int8-compile is the older name)')
+    ap.add_argument('--quant-name', default='int8', help='label of the quantized model in files and tables')
     ap.add_argument('--float-outputs', help='saved float outputs (.npy) of the same frames: no float job')
     args = ap.parse_args()
+    q = args.quant_name
+    if not re.fullmatch(r'[a-z0-9_]+', q) or q == 'float':
+        raise SystemExit('--quant-name: lower-case letters, digits and _ only, and not "float"')
 
     data = np.load(args.frames)
     os.makedirs(args.out, exist_ok=True)
@@ -273,47 +300,55 @@ def main():
         import shutil
         shutil.copyfile(args.float_outputs, os.path.join(args.out, 'm11_outputs_float.npy'))
     if not args.reuse:
-        jobs = {'int8': args.int8_compile} if args.float_outputs else {
-            'float': args.float_compile, 'int8': args.int8_compile}
-        run_jobs(data, args.out, jobs)
+        jobs = {q: args.quant_compile} if args.float_outputs else {
+            'float': args.float_compile, q: args.quant_compile}
+        run_jobs(data, args.out, jobs, q)
 
     kinds = [str(k) for k in data['kind']]
     n = len(kinds)
     decoded = {}
-    for tag in ('float', 'int8'):
+    for tag in ('float', q):
         raw = load_outputs(os.path.join(args.out, f'm11_outputs_{tag}.npy'), n)
         decoded[tag] = [decode_frame(raw[i], data['rot_mats'], data['square'], data['frame_hw']) for i in range(n)]
     flight = flight_frames(data, n)
 
     summary = {
         'frames': args.frames,
-        'jobs': json.load(open(os.path.join(args.out, 'm11_jobs.json'))) if os.path.exists(
-            os.path.join(args.out, 'm11_jobs.json')) else None,
+        'quantized_model': q,
+        'jobs': json.load(open(jobs_file(args.out, q))) if os.path.exists(jobs_file(args.out, q)) else None,
         'settings': {'conf': CONF, 'nms_iou': NMS_IOU, 'merge_px': MERGE_PX, 'match_px': MATCH_PX},
-        'int8_vs_float': compare(decoded['float'], decoded['int8'], kinds),
+        f'{q}_vs_float': compare(decoded['float'], decoded[q], kinds),
         'float_vs_flight': compare(flight, decoded['float'], kinds),
-        'int8_vs_flight': compare(flight, decoded['int8'], kinds),
+        f'{q}_vs_flight': compare(flight, decoded[q], kinds),
+        'confidence': {'flight': score_stats(flight), 'float': score_stats(decoded['float']),
+                       q: score_stats(decoded[q])},
     }
     stamp = time.strftime('%Y-%m-%d_%H%M')
     with open(os.path.join(args.out, f'm11_summary_{stamp}.json'), 'w') as f:
         json.dump(summary, f, indent=1)
     with open(os.path.join(args.out, f'm11_frames_{stamp}.csv'), 'w', newline='') as f:
         w = csv.writer(f)
-        w.writerow(['frame', 'kind', 'header_stamp_ns', 'flight', 'float', 'int8', 'float_best_conf', 'int8_best_conf'])
+        w.writerow(['frame', 'kind', 'header_stamp_ns', 'flight', 'float', q, 'float_best_conf', f'{q}_best_conf'])
         for i in range(n):
             best = lambda d: max((x[4] for x in d), default='')  # noqa: E731
             w.writerow([i, kinds[i], int(data['header_stamp_ns'][i]), len(flight[i]), len(decoded['float'][i]),
-                        len(decoded['int8'][i]), best(decoded['float'][i]), best(decoded['int8'][i])])
+                        len(decoded[q][i]), best(decoded['float'][i]), best(decoded[q][i])])
 
     print('\n| Comparison | Frames | Reference dets | Tested dets | Frames with a person (ref / tested) | '
           'Matched | Missed | Extra | Median conf change | Median shift px |')
     print('|---|---|---|---|---|---|---|---|---|---|')
-    for name in ('int8_vs_float', 'float_vs_flight', 'int8_vs_flight'):
+    for name in (f'{q}_vs_float', 'float_vs_flight', f'{q}_vs_flight'):
         for kind, r in summary[name].items():
             fmt = lambda v, p: '-' if v is None else f'{v:+.3f}' if p == 'c' else f'{v:.1f}'  # noqa: E731
             print(f'| {name} ({kind}) | {r["frames"]} | {r["ref_detections"]} | {r["test_detections"]} | '
                   f'{r["ref_frames_with_person"]} / {r["test_frames_with_person"]} | {r["matched"]} | {r["missed"]} | '
                   f'{r["extra"]} | {fmt(r["median_conf_change"], "c")} | {fmt(r["median_centre_shift_px"], "p")} |')
+    print('\n| Model | Detections | Lowest conf | Median | Highest | Distinct values |')
+    print('|---|---|---|---|---|---|')
+    for name, c in summary['confidence'].items():
+        f3 = lambda v: '-' if v is None else f'{v:.3f}'  # noqa: E731
+        print(f'| {name} | {c["detections"]} | {f3(c["lowest"])} | {f3(c["median"])} | {f3(c["highest"])} | '
+              f'{c["distinct"]} |')
     print(f'\nsummary written to {args.out}/m11_summary_{stamp}.json and m11_frames_{stamp}.csv')
 
 
