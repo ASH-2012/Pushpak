@@ -76,7 +76,7 @@ Correct. The bench flight controller (HAKRC F405 V2) runs Betaflight; ArduPilot 
 
 ### 17. Why a Jetson on a Qualcomm problem statement?
 
-The Jetson Orin Nano Super is the design choice for the scout so far, and no drone computer has been timed. The stack is ROS 2 plus a standard exported model, so it is not tied to one board. The same detector has now been profiled on the sponsor's chip, a hosted Qualcomm Dragonwing RB3 Gen 2 (QCS6490), through Qualcomm AI Hub (E26, E30): in INT8 every layer runs on the NPU at the flight setting, and it finds the same people as the float model, though its confidence scores are capped and cannot rank detections yet. That is model time only; the full perception step has not run on the board. Whether the scout's computer becomes a QCS6490 board is an open design decision.
+The Jetson Orin Nano Super is the design choice for the scout so far, and no drone computer has been timed. The stack is ROS 2 plus a standard exported model, so it is not tied to one board. The same detector has now been profiled on the sponsor's chip, a hosted Qualcomm Dragonwing RB3 Gen 2 (QCS6490), through Qualcomm AI Hub (E26, E30): in INT8 every layer runs on the NPU at the flight setting, and it finds the same people as the float model, though its INT8 confidence scores are capped; with 16-bit activations they match the float model at about twice the model time (E32). That is model time only; the full perception step has not run on the board. Whether the scout's computer becomes a QCS6490 board is an open design decision.
 
 ## Software and fail-safes
 

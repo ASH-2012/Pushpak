@@ -71,3 +71,28 @@ def test_calibration_from_rotated_batches(tmp_path):
     np.savez(p, images=np.zeros((2, 8, 8, 3), np.uint8))
     with pytest.raises(SystemExit):
         prof.calib_from_batches(str(p))
+
+
+def test_default_configurations_are_the_original_four():
+    got = [(t, b, a) for t, b, a in prof.select_configs(None, 'tflite')]
+    assert got == [('float_b1', 1, None), ('float_b12', 12, None), ('int8_b1', 1, 'INT8'), ('int8_b12', 12, 'INT8')]
+
+
+def test_w8a16_needs_the_qnn_runtime():
+    with pytest.raises(SystemExit):
+        prof.select_configs(['w8a16_b12'], 'tflite')
+    assert prof.select_configs(['w8a16_b12', 'int8_b12'], 'qnn') == [('int8_b12', 12, 'INT8'),
+                                                                     ('w8a16_b12', 12, 'INT16')]
+
+
+def test_unknown_configuration_or_runtime_is_refused():
+    with pytest.raises(SystemExit):
+        prof.select_configs(['int16_b12'], 'qnn')
+    with pytest.raises(SystemExit):
+        prof.select_configs(None, 'onnx')
+
+
+def test_job_names_carry_the_runtime_unless_tflite():
+    assert prof.job_tag('int8_b12', 'tflite') == 'int8_b12'
+    assert prof.job_tag('w8a16_b12', 'qnn') == 'w8a16_b12_qnn'
+    assert prof.RUNTIMES['qnn'] == '--target_runtime qnn_dlc'

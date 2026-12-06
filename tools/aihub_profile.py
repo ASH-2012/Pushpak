@@ -1,11 +1,13 @@
 # tools/aihub_profile.py
 """Profile the flight detector (YOLOv8n, 416 x 416) on a hosted Qualcomm device through Qualcomm AI Hub.
 
-Four configurations, each compiled to LiteRT (TFLite) and profiled on the real device:
-  float, batch 1    the model as exported
-  float, batch 12   the flight setting: perception sends 12 rotations in one batched call
-  int8,  batch 1    weights and activations quantized to INT8 (w8a8) by an AI Hub quantize job
-  int8,  batch 12
+Configurations, each compiled for one runtime and profiled on the real device (default: the first four):
+  float_b1, float_b12   the model as exported; batch 12 is the flight setting (12 rotations, one call)
+  int8_b1,  int8_b12    weights and activations quantized to INT8 (w8a8) by an AI Hub quantize job
+  w8a16_b1, w8a16_b12   INT8 weights, 16-bit activations (w8a16)
+
+--runtime tflite (default, LiteRT) or qnn (a Qualcomm AI Engine Direct DLC). AI Hub's
+quantization guide lists TFLite with int8 activations only, so the w8a16 configurations need qnn.
 
 Calibration frames come from tools/aihub_calib_frames.py (plain letterboxed frames, --calib) or,
 better, from tools/aihub_accuracy_frames.py (--calib-batches): the 12 rotated images perception
@@ -31,6 +33,9 @@ can be traced to a job on AI Hub. tools/aihub_summary.py rebuilds the table from
 
 Runs on the HELIOS host in the AI Hub venv (needs qai-hub, numpy and onnx; the token is configured
 once with `qai-hub configure`). Never run ONNX export or installs inside the flight container:
+  ~/.venvs/aihub/bin/python tools/aihub_profile.py --runtime qnn --split-outputs --only int8_b12 w8a16_b12 \\
+      --b1 bags/aihub/yolov8n_416_b1.onnx --b12 bags/aihub/yolov8n_416_b12.onnx \\
+      --calib-batches bags/aihub/calib_rot_frames.npz --out bags/aihub/m11c
   ~/.venvs/aihub/bin/python tools/aihub_profile.py \\
       --b1 bags/aihub/yolov8n_416_b1.onnx --b12 bags/aihub/yolov8n_416_b12.onnx \\
       --calib bags/aihub/calib_frames.npz --out bags/aihub
@@ -59,7 +64,33 @@ from aihub_summary import batch_of, summarise  # noqa: E402  (same folder; one d
 
 DEVICE = 'Dragonwing RB3 Gen 2 Vision Kit'
 INPUT_NAME = 'images'
-COMPILE_OPTIONS = '--target_runtime tflite'
+RUNTIMES = {'tflite': '--target_runtime tflite', 'qnn': '--target_runtime qnn_dlc'}
+ALL_CONFIGS = ('float_b1', 'float_b12', 'int8_b1', 'int8_b12', 'w8a16_b1', 'w8a16_b12')
+DEFAULT_CONFIGS = ALL_CONFIGS[:4]
+ACTIVATIONS = {'float': None, 'int8': 'INT8', 'w8a16': 'INT16'}  # QuantizeDtype member per config prefix
+
+
+def select_configs(only, runtime):
+    """[(tag, batch, activations)] in a fixed order; activations is None (float), 'INT8' or 'INT16'."""
+    if runtime not in RUNTIMES:
+        raise SystemExit(f'unknown runtime {runtime!r}; choose from {sorted(RUNTIMES)}')
+    wanted = list(only) if only else list(DEFAULT_CONFIGS)
+    unknown = [c for c in wanted if c not in ALL_CONFIGS]
+    if unknown:
+        raise SystemExit(f'unknown configuration(s) {unknown}; choose from {list(ALL_CONFIGS)}')
+    if runtime == 'tflite' and any(c.startswith('w8a16') for c in wanted):
+        raise SystemExit('w8a16 needs --runtime qnn: AI Hub compiles TFLite with int8 activations only')
+    out = []
+    for tag in ALL_CONFIGS:
+        if tag in wanted:
+            prefix, batch = tag.rsplit('_b', 1)
+            out.append((tag, int(batch), ACTIVATIONS[prefix]))
+    return out
+
+
+def job_tag(tag, runtime):
+    """Name used for jobs and profile files: the configuration, plus the runtime when it is not TFLite."""
+    return tag if runtime == 'tflite' else f'{tag}_{runtime}'
 
 
 def job_ref(job):
@@ -170,30 +201,35 @@ def calib_from_batches(path):
     return b1, b12
 
 
-def run_config(tag, onnx_path, calib_samples, device, out_dir, row):
+def run_config(tag, onnx_path, calib_samples, activations, device, runtime, out_dir, row):
     """Fills row as jobs are submitted, so a failure still leaves the job IDs to look up."""
-    print(f'\n=== {tag}: {onnx_path}')
+    name = job_tag(tag, runtime)
+    print(f'\n=== {name}: {onnx_path}')
     model = onnx_path
-    if calib_samples is not None:
+    if activations is not None:
+        act = getattr(hub.QuantizeDtype, activations, None)
+        if act is None:
+            raise RuntimeError(f'this qai-hub has no QuantizeDtype.{activations}; it has '
+                               f'{[m for m in dir(hub.QuantizeDtype) if not m.startswith("_")]}')
         qjob = hub.submit_quantize_job(
             model=onnx_path,
             calibration_data={INPUT_NAME: calib_samples},
             weights_dtype=hub.QuantizeDtype.INT8,
-            activations_dtype=hub.QuantizeDtype.INT8,
-            name=f'pushpak-yolov8n-416-{tag}-quantize',
+            activations_dtype=act,
+            name=f'pushpak-yolov8n-416-{name}-quantize',
         )
         print(f'  quantize job {job_ref(qjob)}')
         row['quantize_job'] = qjob.job_id
         wait_ok(qjob, 'quantize')
         model = qjob.get_target_model()
-    cjob = hub.submit_compile_job(model=model, device=device, options=COMPILE_OPTIONS,
-                                  name=f'pushpak-yolov8n-416-{tag}-compile')
+    cjob = hub.submit_compile_job(model=model, device=device, options=RUNTIMES[runtime],
+                                  name=f'pushpak-yolov8n-416-{name}-compile')
     print(f'  compile job  {job_ref(cjob)}')
     row['compile_job'] = cjob.job_id
     wait_ok(cjob, 'compile')
     target = cjob.get_target_model()
     pjob = hub.submit_inference_job(model=target, device=device, profile=True,
-                                    name=f'pushpak-yolov8n-416-{tag}-profile')
+                                    name=f'pushpak-yolov8n-416-{name}-profile')
     print(f'  profile job  {job_ref(pjob)}')
     row['profile_job'] = pjob.job_id
     wait_ok(pjob, 'profile')
@@ -201,7 +237,7 @@ def run_config(tag, onnx_path, calib_samples, device, out_dir, row):
         raise RuntimeError(f'no download_profile on {type(pjob).__name__}; methods: '
                            f'{[m for m in dir(pjob) if not m.startswith("_")]}')
     profile = pjob.download_profile()
-    with open(os.path.join(out_dir, f'profile_{tag}.json'), 'w') as f:
+    with open(os.path.join(out_dir, f'profile_{name}.json'), 'w') as f:
         json.dump(profile, f, indent=1, default=str)
     s = summarise(profile, batch_of(tag))
     row.update({k: s[k] for k in ('runs', 'median_ms', 'min_ms', 'max_ms', 'aihub_estimated_ms', 'aihub_peak_memory_mb')})
@@ -223,8 +259,11 @@ def main():
     cal.add_argument('--calib-batches', help='npz from tools/aihub_accuracy_frames.py (the 12 flight rotations)')
     ap.add_argument('--split-outputs', action='store_true', help='boxes and scores as two outputs (see above)')
     ap.add_argument('--out', required=True, help='folder for the profile JSON files and the summary CSV')
-    ap.add_argument('--only', nargs='*', help='run only these configs (float_b1 float_b12 int8_b1 int8_b12)')
+    ap.add_argument('--only', nargs='*', help=f'run only these configurations ({" ".join(ALL_CONFIGS)}); '
+                                               f'default {" ".join(DEFAULT_CONFIGS)}')
+    ap.add_argument('--runtime', default='tflite', choices=sorted(RUNTIMES), help='compile target (see above)')
     args = ap.parse_args()
+    configs = select_configs(args.only, args.runtime)
     if hub is None:
         raise SystemExit('qai_hub is not installed: run this with ~/.venvs/aihub/bin/python')
 
@@ -239,33 +278,33 @@ def main():
         calib_b1, calib_b12 = calib_from_batches(args.calib_batches)
         source = f'{len(calib_b12)} frames x 12 rotations from {args.calib_batches}'
 
-    wanted = set(args.only or ('float_b1', 'float_b12', 'int8_b1', 'int8_b12'))
+    batches = {batch for _, batch, _ in configs}
     os.makedirs(args.out, exist_ok=True)
-    if wanted & {'float_b1', 'int8_b1'}:
+    if 1 in batches:
         args.b1 = prepare_onnx(args.b1, args.out, args.split_outputs)
-    if wanted & {'float_b12', 'int8_b12'}:
+    if 12 in batches:
         args.b12 = prepare_onnx(args.b12, args.out, args.split_outputs)
     device = hub.Device(DEVICE)
-    print(f'qai-hub {getattr(hub, "__version__", "?")}, device "{DEVICE}", compile options "{COMPILE_OPTIONS}"')
+    print(f'qai-hub {getattr(hub, "__version__", "?")}, device "{DEVICE}", '
+          f'compile options "{RUNTIMES[args.runtime]}"')
     print(f'calibration: {source}; outputs {"split (boxes + scores)" if args.split_outputs else "as exported"}')
 
-    configs = [('float_b1', args.b1, None), ('float_b12', args.b12, None),
-               ('int8_b1', args.b1, calib_b1), ('int8_b12', args.b12, calib_b12)]
-    configs = [c for c in configs if c[0] in wanted]
-
     rows = []
-    for tag, path, calib in configs:
-        row = {'config': tag, 'model': os.path.basename(path), 'device': DEVICE}
+    for tag, batch, activations in configs:
+        path = args.b1 if batch == 1 else args.b12
+        calib = None if activations is None else (calib_b1 if batch == 1 else calib_b12)
+        row = {'config': tag, 'runtime': args.runtime, 'activations': activations or 'float',
+               'model': os.path.basename(path), 'device': DEVICE}
         rows.append(row)
         try:
-            run_config(tag, path, calib, device, args.out, row)
+            run_config(tag, path, calib, activations, device, args.runtime, args.out, row)
         except Exception as exc:  # keep going: one failed config must not lose the others
             print(f'  FAILED: {exc}')
             traceback.print_exc()
             row['error'] = str(exc)
 
     csv_path = os.path.join(args.out, f'e26_summary_{time.strftime("%Y-%m-%d_%H%M")}.csv')
-    fields = ['config', 'model', 'device', 'quantize_job', 'compile_job', 'profile_job', 'runs',
+    fields = ['config', 'runtime', 'activations', 'model', 'device', 'quantize_job', 'compile_job', 'profile_job', 'runs',
               'median_ms', 'min_ms', 'max_ms', 'aihub_estimated_ms', 'aihub_peak_memory_mb', 'compute_units', 'error']
     with open(csv_path, 'w', newline='') as f:
         w = csv.DictWriter(f, fieldnames=fields)
