@@ -23,7 +23,7 @@ Better slides cannot raise PUSHPAK's technical credibility; only measurements ca
 | 6 | YOLOv8n TensorRT on the Orin Nano under sustained load, with temperatures and clocks | Raunak / Kanishk | 77 ms on a laptop GPU |
 | 7 | Jetson input power with all peripherals, to choose 12 V vs 19 V | Kanishk | the open power budget |
 | 8 | Real IWR6843 on the bench with a Doppler ego-velocity estimator; bias at rest and in motion | Ashutosh / Kanishk | the emulated radar (largest credibility gain) |
-| 9 | Detection on real or aerial search-and-rescue images, including partly covered people | Raunak | three rendered decals |
+| 9 | Detection on real or aerial search-and-rescue images, including partly covered people | **Aerial set done 6 Dec**; own photos open | The share found depends mostly on a person's size in the frame; rotations double it for people lying down (E33) |
 | 10 | YOLOv8n INT8 profiled on a hosted Qualcomm Dragonwing RB3 Gen 2 (QCS6490) through Qualcomm AI Hub: time per frame and memory | **Done 30 Nov, redone 2 Dec** | INT8 entirely on the NPU (E26) |
 | 11 | INT8 accuracy against the float model on the same frames, and the full perception step on the QCS6490 | **Accuracy done 2 Dec, 16-bit activations 6 Dec**; perception step open | Same people found; INT8 scores capped (E30); 16-bit activations keep the scores at about twice the model time (E32) |
 
@@ -51,7 +51,7 @@ Better slides cannot raise PUSHPAK's technical credibility; only measurements ca
 | # | Risk | Why it matters | What closes it |
 |---|---|---|---|
 | 1 | The GPS-free result rests on an emulated radar | The central claim | Measurement 8 |
-| 2 | Detection tested on three rendered figures; in-flight confidence 41–84 % | Real survivors are partly buried and dusty | Measurement 9 |
+| 2 | Detection tested on rendered figures and one real aerial set, where small people and people lying among rocks were often missed (E33) | Real survivors are partly buried and dusty | Measurement 9 (own photos), thermal camera |
 | 3 | Orin Nano never timed; thermal behaviour unknown | Compute and heat budget | Measurement 6 |
 | 4 | Jetson power budget does not close at 12 V | Board design | Measurement 7 |
 | 5 | Endurance unmeasured | Sortie length and pack count | Measurement 4 |
