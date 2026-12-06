@@ -7,7 +7,7 @@ How well Drone B knows where it is without GPS, measured in simulation, and what
 1. **Drift is bias × time, exactly.** In 60 s hovers with an injected radar bias of 0.05 and 0.10 m/s, the bias-driven movement was 2.999 m and 6.054 m against predictions of 3.000 and 6.000 m once the shared noise is removed. The filter did not notice: its own estimate differed between runs by 0.009 m and 0.074 m.
 2. **With zero bias, the error is integrated radar noise.** Over the 72 s lawnmower search the absolute error averaged 0.58 m (max 0.80 m). That is the emulator's noise floor, not a real radar's performance.
 3. **A lost radar is visible within a second** as rising velocity uncertainty (Tr(Σv) crosses 0.2 at about 1 s). **A biased radar is not visible at all**: the uncertainty was identical at every bias value.
-4. **The flight controller does not hold the commanded speed.** Commands are clamped to 0.70 m/s, yet the drone surged to 1.30 m/s about every 4 s. The estimate shows the same speeds, so this is control, not estimation.
+4. **The flight controller does not hold the commanded speed.** Commands are clamped to 0.70 m/s, yet the drone surged to 1.30 m/s about every 4 s. The estimate shows the same speeds, so this is control, not estimation. Tested on 6 Dec (E31): the main cause is ArduPilot's position correction in GUIDED velocity mode; a late velocity estimate is a smaller factor (§6).
 5. **Field consequence:** with a 0.05 m/s bias, a 1 m error budget lasts about 20 s. Bias detection (radar vs optical flow) and absolute resets (UWB at the entrance) are therefore requirements, not extras.
 
 ## 1. The estimator as built
@@ -102,11 +102,12 @@ The drone's own estimate shows the same speeds (peak 1.35 m/s), so the brain kne
 
 ![Speed tracking](figures/odom_03_speed_tracking.png)
 
-**Candidate causes (untested).**
-1. ArduPilot's GUIDED velocity control builds a position target from the velocity command and corrects position error; if the vehicle lags, the correction adds speed above the command.
-2. The external-navigation velocity reaches EKF3 late (radar 20 Hz → EKF 50 Hz → bridge 30 Hz), while `VISO_DELAY_MS` is 0. A lagging velocity estimate inside a velocity loop produces exactly this kind of overshoot and surging.
+**Cause, tested on 6 Dec (E31).** Five flights in the site world, each changing one ArduPilot setting for that flight only (`tools/fly.sh --param`), scored with `tools/eval_speed_tracking.py`. The surge reproduced on HELIOS with the same 4 s rhythm.
 
-**Test.** Record `/mavros/setpoint_velocity/cmd_vel`, `/mavros/local_position/velocity_local` and truth together; repeat with `VISO_DELAY_MS` set to the measured pipeline latency. Surging matters: it lengthens the path, blurs detection frames and spends battery.
+1. **Main cause: the position correction in GUIDED velocity mode.** ArduPilot also moves a position target at the commanded speed and corrects toward it; when the drone falls behind, after each lane turn, the correction adds speed above the command. ArduPilot's own estimate exceeded the command as well, so it was not misled. With `GUID_OPTIONS` 16 ("do not stabilize position XY") most of the excess went, and the path for the same waypoints got shorter.
+2. **Smaller factor: a late velocity estimate.** The filter's velocity arrives about 0.2 s behind truth: `ekf_15state.yaml` takes attitude and turn rates from the IMU but not acceleration, so velocity comes from the radar alone, smoothed. Telling ArduPilot the delay (`VISO_DELAY_MS`) changed little: about as much as two identical flights differ.
+
+**Not adopted yet.** With the position correction off, a zero-velocity hold (FS-2, the end of the search) no longer returns to a fixed point. That hold is measured before `GUID_OPTIONS` 16 becomes the default (`ROADMAP.md`, backlog). Surging matters: it lengthens the path, blurs detection frames and spends battery.
 
 ## 7. Error budget for the field
 
