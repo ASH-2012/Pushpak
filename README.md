@@ -90,7 +90,7 @@ Stated before anyone has to find them; details in [§15](#15-honest-limitations)
 
 - The radar is emulated (truth plus white noise), and a constant velocity bias is invisible to the filter: drift grows as bias × time.
 - Today's estimator fuses the IMU twice (robot_localization feeds EKF3); the committed fix is one filter in EKF3.
-- Detection is tested on three rendered survivor images; in-flight confidence was 41–84 %. Partly buried people are untested. The one real-camera check (bench, 4 Oct) is a single person in a single room, and the box was present in about half the frames.
+- Detection is tested on three rendered survivor images and one real aerial set, where the share found depends mostly on a person's size in the frame (E33); in-flight confidence was 41–84 %. Partly buried people are untested. The one real-camera check (bench, 4 Oct) is a single person in a single room, and the box was present in about half the frames.
 - The fire and smoke detector is scored on a dataset of ground-level and surveillance images, not on views from a drone; it is not connected to the flight software. Water and damage classes do not exist.
 - Survivor reports sent during a link outage are lost, and repeated fixes overwrite each other.
 - Every flight so far is a 6 × 6 m box on clear ground with no obstacle avoidance.
@@ -704,8 +704,9 @@ State these before judges find them.
    setting, 12 rotations (30°), also found 288 of 288, lowest 0.69, at half the model time (35 vs 71 ms,
    `tools/eval_tta_12v24.py`, 2 Oct). In flight, confidence was lower:
    41 %, 84 % and 67 % on the dashboard in run R1. Validated on three synthetic decals only; one bare-ground
-   run gave 0 detections; rubble backgrounds and partly buried people are untested. Rotation-augmented
-   training on aerial images is future work.
+   run gave 0 detections; rubble backgrounds and partly buried people are untested. On real aerial images
+   (SARD, 6 Dec) rotations doubled the share of people lying down that were found, and size in the frame
+   decided most results (`docs/EVIDENCE.md` E33). Rotation-augmented training on aerial images is future work.
 9. **Position error during the search pattern, measured 28 Sep** (radar bias 0, 72 s of the lawnmower, bag
    `phase4_lawnmower_2026-09-28`): absolute estimate-vs-truth error mean 0.58 m, max 0.80 m, final 0.76 m.
    Drift within the window (the 0.30 m starting offset removed) is mean 0.30 m, max 0.51 m; the two metrics

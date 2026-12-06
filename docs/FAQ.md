@@ -12,11 +12,11 @@ Today, an RGB camera with YOLOv8n. It has been tested on clear ground in simulat
 
 ### 2. Are 3 / 3 and 288 / 288 recall figures?
 
-No. 3 / 3 is three rendered figures, found in each of three recorded flights on clear ground (E14, E22) and in one search of the rubble world, where one figure was partly covered by debris (E24). 288 / 288 is three clean rendered images at 96 body angles each (E15, E19). They show the pipeline works end to end. Buried or dusty people are untested, and in the rubble world the detector also reported false people at 40–54 % while hovering beside rubble (E25).
+No. 3 / 3 is three rendered figures, found in each of three recorded flights on clear ground (E14, E22) and in one search of the rubble world, where one figure was partly covered by debris (E24). 288 / 288 is three clean rendered images at 96 body angles each (E15, E19). They show the pipeline works end to end. On a real aerial set, the share of people found depends mostly on how large they appear in the frame (E33). Buried or dusty people are untested, and in the rubble world the detector also reported false people at 40–54 % while hovering beside rubble (E25).
 
 ### 3. The only real-camera result is a box in 55 % of frames. Is that good enough?
 
-It is one person, one room, 21 seconds (E21). The longest gap between boxes was about 0.7 s, so the person was not lost for long, but it is not a recall measurement. The next step is detection on real or aerial search-and-rescue images, including partly covered people (`ROADMAP.md`, measurement 9). The dataset and the target number are not chosen yet.
+It is one person, one room, 21 seconds (E21). The longest gap between boxes was about 0.7 s, so the person was not lost for long, but it is not a recall measurement. Detection on real aerial search-and-rescue images is now measured (E33); people partly covered among debris are next (`ROADMAP.md`, measurement 9).
 
 ### 4. The fire and smoke scores come from D-Fire. Is that aerial imagery?
 
